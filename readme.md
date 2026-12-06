@@ -28,6 +28,14 @@ pw2401 <功能名称> [功能相关参数...]
 
 完整命令文档由各脚本开头的 PowerShell 注释帮助自动生成，入口见 [docs/README.md](docs/README.md)。
 
+分类侧栏、全文搜索和独立脚本说明可在 Docsify 5.1.0 文档站查看。从仓库根目录启动本地预览：
+
+```powershell
+python -m http.server 4173 --bind 127.0.0.1 --directory docs
+```
+
+打开[本地文档站](http://127.0.0.1:4173/)。`pw2401 docs` 会同步更新命令页和站点侧栏。发布到 GitHub Pages 时可选择分支下的 `/docs`。
+
 ```powershell
 pw2401 docs           # 重新生成命令文档
 pw2401 test           # 执行纯 PowerShell 示例
@@ -56,6 +64,72 @@ pwsh -NoProfile -File ./standalone/ff_masonry.ps1 -ColumnCount 3 -CanvasWidth 19
 
 该脚本读取当前工作目录中的图片，需要 `ffmpeg` 和 `ffprobe` 在 PATH 中。处理其他目录时，先切换到素材目录，再用脚本的绝对路径运行。
 
+#### 当前终端的代理开关
+
+[proxy-2401.ps1](standalone/proxy-2401.ps1) 切换当前 PowerShell 的代理环境变量。直接在要切换的终端里运行，当前终端启动的程序会继承这些设置。
+
+```powershell
+# 在默认 HTTP 代理 http://127.0.0.1:7897 与关闭之间切换
+.\standalone\proxy-2401.ps1
+
+# 立即设置 SOCKS5 代理，由代理端解析域名
+.\standalone\proxy-2401.ps1 -Type socks5h -Port 7897
+
+# 查看当前状态
+.\standalone\proxy-2401.ps1 -Status
+```
+
+指定 `-Type`、`-HostIp` 或 `-Port` 会直接应用本次设置。启用代理时可以附加 `-Test`，用 `curl.exe` 测试连通性。
+
+#### Maven 和 JDK 版本组合
+
+[mvn-profile.ps1](standalone/mvn-profile.ps1) 为本次 Maven 命令选一套 JDK 和 Maven。已有的默认 `jdk7` 组合使用 `D:\app\jdk-7u80-windows-x64` 和 `D:\app\apache-maven-3.5.4`。其他命名组合可放在用户主目录的 `.pw2401/mvn.<Profile>/launch.json`，例如 `mvn.jdk17/launch.json` 可以写成下面这样。路径按自己的实际安装位置填写。
+
+```json
+{
+  "javaHome": "D:\\app\\jdk-17",
+  "mavenHome": "D:\\app\\apache-maven-3.9.9"
+}
+```
+
+```powershell
+# 用默认组合运行 Maven
+.\standalone\mvn-profile.ps1 clean install -DskipTests
+
+# 用已配置的 jdk17 组合运行 Maven
+.\standalone\mvn-profile.ps1 -Profile jdk17 verify
+
+# 临时组合两套安装目录并查看启动命令
+.\standalone\mvn-profile.ps1 -JavaHome 'D:\app\jdk-17' -MavenHome 'D:\app\apache-maven-3.9.9' -Try verify
+```
+
+省略 Maven 参数时打印版本。`-JavaHome` 和 `-MavenHome` 可覆盖本次组合。命令退出后恢复 `JAVA_HOME`、`M2_HOME`、`MAVEN_HOME` 和 `PATH`。
+
+#### 单预设应用启动器
+
+Windows 上可以用 PowerShell 7 运行以下入口。每个入口自带一套预设，默认代理地址为 `127.0.0.1:7897`。启动逻辑共用 [lib/PresetLauncher.psm1](lib/PresetLauncher.psm1)。
+
+| 入口 | 应用开关中的代理 | 子进程环境变量中的代理 |
+| --- | --- | --- |
+| [antigravity-2401.ps1](standalone/antigravity-2401.ps1) | SOCKS5 | SOCKS5h |
+| [antigravity-ide-2401.ps1](standalone/antigravity-ide-2401.ps1) | SOCKS5 | SOCKS5h |
+| [codex-2401.ps1](standalone/codex-2401.ps1) | HTTP | `HTTP_PROXY` 和 `HTTPS_PROXY` 用 HTTP，`ALL_PROXY` 用 SOCKS5 |
+
+```powershell
+# 使用预设启动 Antigravity
+.\standalone\antigravity-2401.ps1
+
+# 预览 IDE 改用本地 7890 端口后的启动设置
+.\standalone\antigravity-ide-2401.ps1 -ProxyPort 7890 -Try
+
+# 预览为 Codex 子进程设置 NO_PROXY
+.\standalone\codex-2401.ps1 -SetEnv 'NO_PROXY=localhost,127.0.0.1' -Try
+```
+
+`-ProxyHost` 和 `-ProxyPort` 同时更新应用参数和子进程的代理环境变量。`-ExecutablePath` 指定程序，`-SetEnv NAME=value` 覆盖单个子进程环境变量，可重复指定。应用的同名 `--开关` 替换对应的预设开关，其他应用参数按原顺序传入。这些选项只作用于本次运行。
+
+正常启动会显示环境变量覆盖和完整命令。若同一可执行文件已有进程，脚本会结束旧进程后再启动。用 `-Try` 只查看本次启动设置，用 `-Help` 查看各入口的完整用法。
+
 #### Chrome 实例启动器
 
 [standalone/chrome-profile.ps1](standalone/chrome-profile.ps1) 是面向 Windows、PowerShell 7 的单文件脚本，可以单独复制使用。首个参数是实例名，允许字母、数字、连字符和下划线，统一转为小写。每个实例具有独立的浏览器数据和可重复使用的启动配置。
@@ -71,14 +145,19 @@ pwsh -NoProfile -File ./standalone/chrome-profile.ps1
 # 创建或启动 work；自动复用已保存的参数、环境变量和程序路径
 pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work
 
-# 保存或更新代理并启动；以后只输入 work 也会使用该代理
-pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work --proxy-server=http://127.0.0.1:7890
+# 配置独立的 proxy 实例，使用本机 8080 端口上的 HTTP 代理
+pwsh -NoProfile -File ./standalone/chrome-profile.ps1 proxy --proxy-server=http://127.0.0.1:8080
+
+# 再次启动 proxy，复用保存的代理
+pwsh -NoProfile -File ./standalone/chrome-profile.ps1 proxy
 
 # 保存网址并启动；以后每次启动都会携带该网址
 pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work https://example.com
 
-# 清空参数和网址并启动；也可以在后面提供替换后的新参数
-pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work -ClearArgs
+# 清空 proxy 的全部启动参数（包括代理）并启动，保留浏览器数据
+pwsh -NoProfile -File ./standalone/chrome-profile.ps1 proxy -ClearArgs
+
+# 清空 work 的参数和网址，再用无痕模式启动
 pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work -ClearArgs --incognito
 
 # 保存环境变量、删除指定覆盖项或清空所有覆盖项，然后启动
@@ -92,6 +171,7 @@ pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work -ResetExecutable
 
 # 调试预览：先应用本次参数，再打印自定义环境变量设置和完整启动命令，不保存、不创建目录、不启动
 pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work -Try
+pwsh -NoProfile -File ./standalone/chrome-profile.ps1 proxy -Try --proxy-server=http://127.0.0.1:7890
 pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work -Try --proxy-server=http://127.0.0.1:8080 -SetEnv 'NAME=debug'
 pwsh -NoProfile -File ./standalone/chrome-profile.ps1 work -Try -ClearArgs --proxy-server=http://127.0.0.1:8080
 
@@ -126,6 +206,7 @@ pwsh -NoProfile -File ./standalone/chrome-profile.ps1 -Help
 - `-ClearArgs` 只清空参数和网址，`-ClearEnv` 只清空环境变量覆盖，`-ResetExecutable` 只重置程序路径。组合操作先清除或重置，再删除指定环境变量覆盖，最后应用本次设置；这些操作都保留浏览器数据。
 - `-SetEnv`、`-RemoveEnv` 可以重复提供；`-SetEnv` 按第一个 `=` 分隔名称和值。环境变量继承当前进程，再叠加实例的覆盖项，仅影响 Chrome 及其子进程。删除覆盖项后恢复继承父进程的值。
 - 自定义程序路径保存为绝对路径；`executablePath` 为 `null` 时依次查找 PATH、Windows App Paths 注册项和常见安装位置。明确指定的路径失效时报告错误。
+- 正常启动也会显示本次用于启动 Chrome 的自定义环境变量覆盖和完整命令，包括程序绝对路径、`--user-data-dir` 和合并后的全部参数。
 - `-Try` 用于调试，可以放在实例名之后的任意位置。先读取保存的配置，再应用本次所有配置选项和 Chrome 参数；本次同名开关和环境变量覆盖旧值，其他设置保留。输出先列出自定义环境变量覆盖的 PowerShell 设置语句，再列出 Chrome 程序的绝对路径和全部启动参数，长值不截断。继承而未覆盖的环境变量不展开打印。所有变更只在内存中生效，打印的语句不会执行，不保存、不启动，新实例也不会创建目录。
 - 无参数运行时先显示几行简短用法和 `.pw2401/chrome.{Profile}` 目录模板，再按名称列出 `.pw2401/` 下的 `chrome.` 前缀目录对应的所有 profile，并逐个输出与 `<实例名> -Try` 相同的自定义环境变量设置和完整启动命令。仅有浏览器数据、缺少 `launch.json` 的 profile 按默认空配置预览。没有 profile 时显示提示，不创建目录；单个 profile 配置损坏或程序路径失效时显示原因，继续预览其他 profile。显式 `-Help` 显示完整说明和示例，不列出 profile。
 

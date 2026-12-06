@@ -5,59 +5,74 @@
     启动独立 Chrome 实例，保存启动参数、环境变量和程序路径。
 
 .DESCRIPTION
-    首个参数为实例名（字母、数字、下划线或连字符，不能以连字符开头），大小写不区分。
-    配置位于 Windows 用户主目录的 .pw2401/chrome.{Profile}/launch.json，浏览器数据位于 user-data/。
-    例如 work 实例使用 .pw2401/chrome.work/。
-    Chrome 开关使用 --名称=值 或 --名称；同名开关覆盖，其他参数保留，网址和文件路径也保存并去重。
-    带空格的参数应整体引用。JSON 中的字符串不展开变量、不执行代码。
-    无参数运行时先显示简短用法，再按名称列出所有已保存的 profile，逐个打印与 -Try 相同的环境覆盖和完整命令。
-    没有 profile 时显示提示；单个 profile 的配置或程序路径有误时报告原因并继续显示其他 profile。
+    启动器选项
+      -ClearArgs            清空已保存的 Chrome 参数，再应用本次参数。
+      -SetEnv NAME=value    设置并保存子进程环境变量，可多次指定。
+      -RemoveEnv NAME       删除指定的环境变量覆盖，恢复继承，可多次指定。
+      -ClearEnv             清空环境变量覆盖。
+      -ExecutablePath PATH  保存 Chrome 可执行文件的绝对路径。
+      -ResetExecutable      清除自定义路径，恢复自动查找。
+      -Try                  预览本次命令和环境变量覆盖，不保存、不建目录、不启动。
+      -Help                 显示完整说明和示例。
 
-    启动器选项（大小写不敏感，除 -Help、-Try 外均保存配置并启动）：
-      -ClearArgs                  清空保存的 Chrome 参数和网址，再应用本次参数。
-      -SetEnv NAME=value          设置并保存子进程环境变量，可重复使用。
-      -RemoveEnv NAME             删除保存的覆盖项，恢复继承，可重复使用。
-      -ClearEnv                   清空环境变量覆盖项。
-      -ExecutablePath PATH        保存 Chrome 可执行文件的绝对路径。
-      -ResetExecutable            清除自定义路径，恢复自动查找。
-      -Try                        先应用本次参数，再打印自定义环境变量设置和完整启动命令，不保存、不建目录、不启动。
-      -Help                       显示完整说明和示例。
+    使用说明
+      实例名允许字母、数字、下划线和连字符，开头不能是连字符。实例名和启动器选项不区分大小写。
+      配置保存在用户主目录的 .pw2401/chrome.{Profile}/launch.json，浏览器数据在同级 user-data/。
+      无参数时按名称预览所有已保存的实例。没有实例时显示提示，单个实例出错时继续预览其余实例。
 
-    组合选项按清空或重置、删除指定项、应用本次设置的顺序处理。
-    -Try 可以放在实例名之后的任意位置；先读取保存的配置，再应用本次全部选项和 Chrome 参数后显示。
-    同名开关和环境变量以本次值优先；所有变更仅在内存中生效，新实例按空配置预览。
-    输出先列出自定义环境变量的 PowerShell 赋值语句，再列出程序绝对路径和全部启动参数。
-    未覆盖的继承环境变量不展开打印；输出中的语句仅用于查看，不会执行。
-    显式路径优先，否则依次检查 PATH、Windows App Paths 和常见安装位置。
-    同一实例已运行时 Chrome 可能复用旧进程；修改启动参数或环境变量后须完全关闭该实例再启动。
+      可传入 --名称=值、--名称、网址和文件路径。带空格的参数请整体引用，JSON 字符串按原文使用。
+      同名开关和环境变量以本次值为准，保留其他参数，重复的网址和文件路径只保存一次。
+      组合选项依次执行清空或重置、删除指定项、应用本次设置。正常启动会保存合并后的配置。
+
+      -Try 可放在实例名后的任意位置。先读取保存的配置，再在内存中应用本次设置。新实例按空配置预览。
+      正常启动和 -Try 都先列出自定义环境变量覆盖，再显示程序绝对路径和全部参数。继承值不展开。
+      优先使用显式程序路径，否则依次查找 PATH、Windows App Paths 和常见安装位置。
+      修改参数或环境变量后，请完全关闭该实例再启动，以便 Chrome 使用新设置。
+
+.EXAMPLE
+    .\chrome-profile.ps1 proxy --proxy-server=http://127.0.0.1:8080
+
+    配置并启动名为 proxy 的 Chrome 实例，使用本机 8080 端口上的 HTTP 代理。
+
+.EXAMPLE
+    .\chrome-profile.ps1 proxy
+
+    再次启动 proxy 实例，直接复用上次保存的代理配置。
+
+.EXAMPLE
+    .\chrome-profile.ps1 proxy -Try --proxy-server=http://127.0.0.1:7890
+
+    先查看把代理端口改成 7890 后的完整启动命令。
+
+.EXAMPLE
+    .\chrome-profile.ps1 proxy -ClearArgs
+
+    清空 proxy 实例保存的全部启动参数，其中包括代理。保留登录状态和书签。
+
+.EXAMPLE
+    .\chrome-profile.ps1 work
+
+    打开独立的工作浏览器，把工作账号的登录状态和书签保存在 work 实例里。
+
+.EXAMPLE
+    .\chrome-profile.ps1 test --incognito
+
+    用 test 实例打开无痕窗口，检查网站在访客状态下的表现。
+
+.EXAMPLE
+    .\chrome-profile.ps1 debug --remote-debugging-port=9222
+
+    通过本机 9222 端口调试独立的 debug 实例。若要查看调试设置，可在 Chrome 地址栏打开 chrome://inspect/#remote-debugging。
+
+.EXAMPLE
+    .\chrome-profile.ps1 custom -ExecutablePath 'D:\Apps\Chrome\chrome.exe'
+
+    用 D 盘上的 Chrome 启动 custom 实例。请将路径换成自己的安装位置。
 
 .EXAMPLE
     .\chrome-profile.ps1
-    显示简短用法及所有已保存 profile 的调试预览，不修改配置或启动浏览器。
 
-.EXAMPLE
-    .\chrome-profile.ps1 work --proxy-server=http://127.0.0.1:7890 https://example.com
-    保存代理和网址并启动 work，以后直接运行 .\chrome-profile.ps1 work 即可复用。
-
-.EXAMPLE
-    .\chrome-profile.ps1 work -ClearArgs --incognito
-    替换保存的启动参数；保留环境变量和浏览器数据。
-
-.EXAMPLE
-    .\chrome-profile.ps1 work -SetEnv 'NAME=value=with spaces' -RemoveEnv OLD_NAME
-    设置环境变量并取消 OLD_NAME 的覆盖，仅作用于该 Chrome 及其子进程。
-
-.EXAMPLE
-    .\chrome-profile.ps1 work -ExecutablePath 'D:\Apps\Chrome\chrome.exe'
-    保存并使用指定程序；使用 -ResetExecutable 恢复自动查找。
-
-.EXAMPLE
-    .\chrome-profile.ps1 work -Try -ClearArgs --proxy-server=http://127.0.0.1:8080
-    打印替换参数后的完整启动命令，不修改配置或启动浏览器。
-
-.EXAMPLE
-    .\chrome-profile.ps1 work -Try -SetEnv 'NAME=debug' --proxy-server=http://127.0.0.1:8080
-    先打印合并后的自定义环境变量设置语句，再打印包含代理参数的完整 Chrome 启动命令。
+    查看保存了哪些实例，以及每个实例会使用的完整启动命令。
 
 .NOTES
     Windows、PowerShell 7。可复制本文件独立使用，不依赖 pw2401.ps1 或 lib 模块。
@@ -356,11 +371,13 @@ function ConvertTo-ChromeEnvironmentCommand {
 
 function Show-ChromeLaunchPlan {
     param($Plan)
-    Write-Output '调试预览：已应用本次参数，不保存配置、不启动浏览器。'
-    Write-Output "实例：$($Plan.Instance)"
-    Write-Output "配置文件：$($Plan.ConfigPath)"
-    Write-Output "用户数据目录：$($Plan.UserDataPath)"
-    Write-Output "程序：$($Plan.StartInfo.FileName)"
+    if ($Plan.Try) {
+        Write-Output '调试预览：已应用本次参数，不保存配置、不启动浏览器。'
+        Write-Output "实例：$($Plan.Instance)"
+        Write-Output "配置文件：$($Plan.ConfigPath)"
+        Write-Output "用户数据目录：$($Plan.UserDataPath)"
+        Write-Output "程序：$($Plan.StartInfo.FileName)"
+    }
     Write-Output '自定义环境变量覆盖（Chrome 子进程）：'
     $overrides = @($Plan.Config.environment.GetEnumerator() | Sort-Object Key)
     if ($overrides.Count -eq 0) { Write-Output '（无自定义覆盖，继承当前进程环境。）' }
@@ -377,6 +394,31 @@ function Show-ChromeUsage {
     Write-Output '  chrome-profile.ps1 work -Try [其他参数]  预览环境变量和完整命令'
     Write-Output '  chrome-profile.ps1 -Help                完整说明和示例'
     Write-Output ''
+}
+
+function Show-ChromeHelp {
+    $helpInfo = Get-Help -Name $PSCommandPath -Full
+    Write-Output $helpInfo.Synopsis
+    Write-Output ''
+    Write-Output '用法'
+    Write-Output '  chrome-profile.ps1 <实例名> [启动器选项] [Chrome 参数或网址]'
+    Write-Output '  chrome-profile.ps1'
+    Write-Output '  chrome-profile.ps1 -Help'
+    Write-Output ''
+    Write-Output ($helpInfo.Description.Text -split '\r?\n')
+    Write-Output ''
+    Write-Output '示例'
+    foreach ($example in $helpInfo.Examples.Example) {
+        Write-Output "  $($example.Code)"
+        foreach ($remark in $example.Remarks) {
+            if ($remark.Text) { Write-Output "    $($remark.Text)" }
+        }
+        Write-Output ''
+    }
+    Write-Output '备注'
+    foreach ($line in ($helpInfo.AlertSet.Alert.Text -split '\r?\n')) {
+        Write-Output "  $line"
+    }
 }
 
 function Show-ChromeProfiles {
@@ -423,7 +465,7 @@ function Invoke-ChromeLauncher {
             Show-ChromeProfiles -UserProfilePath $UserProfilePath
         }
         else {
-            Get-Help -Name $PSCommandPath -Full | Out-String -Width 120 | Write-Output
+            Show-ChromeHelp
         }
         return
     }
@@ -440,6 +482,7 @@ function Invoke-ChromeLauncher {
     catch { throw "启动 Chrome 失败，配置已保存至 '$($plan.ConfigPath)'：$($_.Exception.Message)" }
     Write-Output "已发送 Chrome 启动请求：$($plan.Instance)"
     Write-Output "配置：$($plan.ConfigPath)"
+    Show-ChromeLaunchPlan -Plan $plan
     Write-Output '若该实例已运行，新参数和环境变量需要完全关闭该实例后再启动才能可靠生效。'
 }
 

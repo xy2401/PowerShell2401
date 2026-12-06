@@ -140,13 +140,21 @@ function Invoke-ChromeTestCase {
 }
 
 Invoke-ChromeTestCase 'help-without-side-effects' {
-    foreach ($tokens in @(@(), @('-Help'))) {
-        $output = Invoke-ChromeTestLaunch -Tokens $tokens *>&1 | Out-String
-        Assert-ChromeTest ($output.Contains('-Try')) 'Help omitted the preview option.'
+    $help = Invoke-ChromeTestLaunch -Tokens @('-Help') | Out-String
+    $entryOutput = & $script:testExecutable -NoProfile -File (Join-Path $projectRoot 'standalone/chrome-profile.ps1') -help 2>&1 | Out-String
+    Assert-ChromeTest ($LASTEXITCODE -eq 0) 'The standalone entry point did not exit successfully.'
+    Assert-ChromeSequence ($entryOutput.Trim() -split '\r?\n') ($help.Trim() -split '\r?\n') 'The standalone entry point did not display the same help.'
+    Assert-ChromeTest ($help -match 'chrome-profile\.ps1\s+<实例名>' -and $help.Contains('示例')) 'Help omitted the usage or examples section.'
+    foreach ($option in @('-ClearArgs', '-ClearEnv', '-SetEnv', '-RemoveEnv', '-ExecutablePath', '-ResetExecutable', '-Try', '-Help')) {
+        Assert-ChromeTest ($help.Contains($option)) "Help omitted launcher option '$option'."
     }
-    $entryOutput = & $script:testExecutable -NoProfile -File (Join-Path $projectRoot 'standalone/chrome-profile.ps1') -Help 2>&1 | Out-String
-    Assert-ChromeTest ($LASTEXITCODE -eq 0 -and $entryOutput.Contains('-Try')) 'The standalone entry point did not display help successfully.'
-    Assert-ChromeTest ($entryOutput.Contains('-ResetExecutable') -and $entryOutput.Contains('NAME=value=with spaces')) 'Explicit Help omitted detailed options or examples.'
+    $helpLines = ($help -split '\r?\n').Trim()
+    $examplesIndex = [Array]::IndexOf($helpLines, '示例')
+    Assert-ChromeTest ($examplesIndex -ge 0 -and $helpLines[$examplesIndex + 1] -ceq '.\chrome-profile.ps1 proxy --proxy-server=http://127.0.0.1:8080') 'The first example should configure a dedicated proxy instance.'
+    Assert-ChromeTest ($helpLines -ccontains '.\chrome-profile.ps1 proxy -Try --proxy-server=http://127.0.0.1:7890') 'Help omitted the example for previewing a proxy port change.'
+    Assert-ChromeTest ($helpLines -ccontains '.\chrome-profile.ps1 proxy -ClearArgs') 'Help omitted the example for clearing saved proxy arguments.'
+    Assert-ChromeTest ($help -notmatch '(?m)CommonParameters|^[ \t]*-{10,}') 'Help displayed default PowerShell boilerplate.'
+    Assert-ChromeTest ($help.Trim() -notmatch '\r?\n[ \t]*\r?\n[ \t]*\r?\n') 'Help displayed consecutive blank lines.'
     Assert-ChromeTest (-not [IO.Directory]::Exists($script:caseProfilePath)) 'Help created a profile directory.'
     Assert-ChromeTest ($script:startedProcesses.Count -eq 0) 'Help started a process.'
 }
@@ -154,7 +162,7 @@ Invoke-ChromeTestCase 'help-without-side-effects' {
 Invoke-ChromeTestCase 'no-arguments-missing-or-empty-profile-root' {
     $output = Invoke-ChromeTestLaunch -Tokens @() *>&1 | Out-String
     Assert-ChromeTest ($output.Contains('用法：chrome-profile.ps1') -and $output.Contains('-Try') -and $output.Contains('-Help')) 'No-argument invocation omitted brief usage or the full-help entry point.'
-    Assert-ChromeTest (-not $output.Contains('-ResetExecutable') -and -not $output.Contains('NAME=value=with spaces')) 'No-argument invocation expanded the detailed help or examples.'
+    Assert-ChromeTest (-not $output.Contains('-ResetExecutable') -and -not $output.Contains('.\chrome-profile.ps1 proxy --proxy-server=http://127.0.0.1:8080')) 'No-argument invocation expanded the detailed help or examples.'
     Assert-ChromeTest ($output.Contains('暂无已保存的 profile')) 'Missing profile root did not produce an empty-list message.'
     $directoryTemplate = Join-Path $script:caseProfilePath '.pw2401/chrome.{Profile}'
     Assert-ChromeTest ($output.Contains($directoryTemplate)) 'Profile overview omitted the chrome.{Profile} directory template.'
@@ -259,6 +267,27 @@ Invoke-ChromeTestCase 'save-and-reuse-configuration' {
     $work = Get-ChromeTestPlan -Tokens @('work')
     Assert-ChromeSequence @($work.Config.arguments) @($saved.arguments) 'Changing another instance affected work.'
     Assert-ChromeTest ([IO.File]::Exists((Get-ChromeTestConfigPath 'personal'))) 'Second instance was not saved separately.'
+}
+
+Invoke-ChromeTestCase 'launch-displays-effective-command' {
+    Write-ChromeTestConfig '{"arguments":["--proxy-server=http://old.example:7890","https://saved.example"],"environment":{"PW2401_CHROME_SAVED":"keep"}}'
+    $proxy = '--proxy-server=http://127.0.0.1:8080'
+    $title = "--title=it's work"
+    $tokens = @('work', $proxy, $title, '-SetEnv', 'PW2401_CHROME_NEW=added')
+    $plan = Get-ChromeTestPlan -Tokens $tokens
+    $output = Invoke-ChromeTestLaunch -Tokens $tokens | Out-String
+
+    Assert-ChromeTest ($output.Contains('已发送 Chrome 启动请求：work')) 'Launch omitted the success status.'
+    Assert-ChromeTest ($output.Contains("配置：$($plan.ConfigPath)")) 'Launch omitted the configuration path.'
+    Assert-ChromeTest (($output -split '\r?\n') -ccontains $plan.CommandLine) 'Launch omitted the complete command line.'
+    Assert-ChromeTest ($script:startedProcesses.Count -eq 1) 'Launch did not start exactly one process.'
+    $started = $script:startedProcesses[0]
+    Assert-ChromeTest ($started.FileName -eq $script:testExecutable) 'Launch used an unexpected executable.'
+    Assert-ChromeSequence @($started.ArgumentList) @("--user-data-dir=$($plan.UserDataPath)", $proxy, 'https://saved.example', $title) 'Launch did not pass the effective arguments.'
+
+    $shown = Get-ChromeTestDisplayedEnvironment -Output $output -CommandLine $plan.CommandLine
+    Assert-ChromeSequence @($shown.Names) @('PW2401_CHROME_NEW', 'PW2401_CHROME_SAVED') 'Launch did not display exactly the custom environment overrides.'
+    Assert-ChromeTest ($shown.Environment['PW2401_CHROME_NEW'] -ceq 'added' -and $shown.Environment['PW2401_CHROME_SAVED'] -ceq 'keep') 'Launch did not display the effective environment values.'
 }
 
 Invoke-ChromeTestCase 'merge-switches-and-targets' {

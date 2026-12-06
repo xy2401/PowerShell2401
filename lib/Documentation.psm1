@@ -305,6 +305,32 @@ function New-PwDocumentation {
     }
     ($index -join "`n") + "`n" | Set-Content -LiteralPath (Join-Path $OutputPath "README.md") -Encoding utf8 -NoNewline
 
+    $sidebar = [System.Collections.Generic.List[string]]::new()
+    $sidebar.Add($index[0])
+    $sidebar.Add("")
+    $sidebar.Add("- [命令索引](/)")
+    $sidebar.Add("- [独立脚本](/standalone)")
+
+    $categories = [ordered]@{
+        "目录与文件" = '^(dir-|hard-link$)'
+        "FFmpeg"     = '^ff-'
+        "字幕"       = '^srt-'
+        "图像"       = '^img-'
+        "系统与测试" = '^(sys-|SystemInfo$|test$)'
+        "其他命令"   = '.'
+    }
+    $unlisted = $catalog
+    foreach ($category in $categories.GetEnumerator()) {
+        $commands = @($unlisted | Where-Object Name -Match $category.Value)
+        if ($commands.Count -eq 0) { continue }
+        $sidebar.Add("- $($category.Key)")
+        foreach ($command in $commands) {
+            $sidebar.Add("  - [$($command.Name)](/commands/$($command.Name).md)")
+        }
+        $unlisted = @($unlisted | Where-Object Name -NotMatch $category.Value)
+    }
+    ($sidebar -join "`n") + "`n" | Set-Content -LiteralPath (Join-Path $OutputPath "_sidebar.md") -Encoding utf8 -NoNewline
+
     return [PSCustomObject]@{
         OutputPath   = (Resolve-Path -LiteralPath $OutputPath).Path
         CommandCount = $catalog.Count

@@ -100,6 +100,18 @@ try {
         Assert-Regression ($LASTEXITCODE -eq 0) ("Chrome launcher regressions failed: " + ($output -join [Environment]::NewLine))
     }
 
+    Invoke-RegressionCase 'preset-application-launchers' {
+        $output = & (Join-Path $PSHOME 'pwsh.exe') -NoProfile -File (Join-Path $projectRoot 'tests/TestPresetLauncher.ps1') -WorkDir $WorkDir 2>&1
+        foreach ($line in $output) { $global:PwRegressionLog.Add([string]$line) }
+        Assert-Regression ($LASTEXITCODE -eq 0) ("Preset launcher regressions failed: " + ($output -join [Environment]::NewLine))
+    }
+
+    Invoke-RegressionCase 'shell-profiles' {
+        $output = & (Join-Path $PSHOME 'pwsh.exe') -NoProfile -File (Join-Path $projectRoot 'tests/TestShellProfiles.ps1') -WorkDir $WorkDir 2>&1
+        foreach ($line in $output) { $global:PwRegressionLog.Add([string]$line) }
+        Assert-Regression ($LASTEXITCODE -eq 0) ("Shell profile regressions failed: " + ($output -join [Environment]::NewLine))
+    }
+
     foreach ($preference in @('Continue', 'Stop')) {
         Invoke-RegressionCase "copy-failure-$preference" {
             $ErrorActionPreference = $preference

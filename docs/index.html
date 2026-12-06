@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="description" content="PowerShell2401 的命令参考、PowerShell 示例和独立脚本用法。">
+        <title>PowerShell2401 文档</title>
+        <link rel="icon" href="data:,">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/themes/core.min.css">
+        <style>
+            :root {
+                --theme-color: #2459b5;
+                --font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+                --font-family-mono: "Cascadia Code", Consolas, monospace;
+                --line-height: 1.65;
+                --sidebar-width: 17rem;
+                --content-max-width: 58rem;
+                --content-margin-inline: clamp(1rem, 4vw, 2.75rem);
+            }
+
+            .markdown-section table :is(th, td):first-child {
+                white-space: nowrap;
+            }
+
+            .sidebar-nav [role="button"] {
+                font-weight: 650;
+            }
+        </style>
+    </head>
+    <body class="loading sidebar-chevron-right sidebar-toggle-hamburger">
+        <div id="app"></div>
+        <noscript>请启用 JavaScript 浏览文档站，或直接打开<a href="./README.md">命令索引</a>。</noscript>
+        <script>
+            window.$docsify = {
+                name: 'PowerShell2401',
+                loadSidebar: true,
+                alias: {
+                    '/.*/_sidebar.md': '/_sidebar.md',
+                },
+                auto2top: true,
+                collapseSidebarGroups: true,
+                collapsibleSidebarGroups: true,
+                subMaxLevel: 2,
+                search: {
+                    paths: 'auto',
+                    insertAfter: '.app-name',
+                    depth: 4,
+                    placeholder: '搜索命令、参数或示例',
+                    noData: '没有匹配的文档',
+                    namespace: 'powershell2401-docs',
+                    resultSource: 'page',
+                },
+            };
+        </script>
+        <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/docsify.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/plugins/search.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-powershell.min.js"></script>
+    </body>
+</html>
