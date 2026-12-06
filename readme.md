@@ -26,15 +26,15 @@ pw2401 <功能名称> [功能相关参数...]
 
 ### 3. 命令文档与示例测试
 
-完整命令文档由各脚本开头的 PowerShell 注释帮助自动生成，入口见 [docs/README.md](docs/README.md)。
-
-分类侧栏、全文搜索和独立脚本说明可在 Docsify 5.1.0 文档站查看。从仓库根目录启动本地预览：
+从仓库根目录运行本地文档站，需要 Python 和 PowerShell 7：
 
 ```powershell
-python -m http.server 4173 --bind 127.0.0.1 --directory docs
+python tools/docs-preview.py
 ```
 
-打开[本地文档站](http://127.0.0.1:4173/)。`pw2401 docs` 会同步更新命令页和站点侧栏。发布到 GitHub Pages 时可选择分支下的 `/docs`。
+打开[本地文档站](http://127.0.0.1:4174/)。预览服务从 `functions/*.ps1` 生成命令索引、分类侧栏和全部命令页。修改注释帮助后刷新页面，全文搜索会更新索引。
+
+静态发布前运行 `pw2401 docs`，再把包含生成命令页的 `docs/` 作为站点产物。命令页生成到 `docs/commands/`，可以从源码重新导出。
 
 ```powershell
 pw2401 docs           # 重新生成命令文档

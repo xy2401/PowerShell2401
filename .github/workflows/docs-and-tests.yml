@@ -59,15 +59,15 @@ jobs:
       - name: Generate documentation
         run: ./pw2401.ps1 docs
 
-      - name: Verify generated documentation is committed
+      - name: Verify generated command index and sidebar are committed
         run: |
-          $changes = @(git status --porcelain -- docs)
+          $changes = @(git status --porcelain -- docs/README.md docs/_sidebar.md)
           if ($changes.Count -gt 0) {
             $changes | ForEach-Object { Write-Host $_ }
-            git diff -- docs
-            throw 'Generated documentation differs from the committed files. Run: pw2401 docs'
+            git diff -- docs/README.md docs/_sidebar.md
+            throw 'Generated command index or sidebar differs from the committed files. Run: pw2401 docs'
           }
-          'Generated documentation is up to date.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          'Generated command index and sidebar are up to date.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
   powershell-tests:
     name: PowerShell examples

@@ -7,6 +7,7 @@
         <title>PowerShell2401 文档</title>
         <link rel="icon" href="data:,">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/themes/core.min.css">
+        <!-- pw2401-docs-preview -->
         <style>
             :root {
                 --theme-color: #2459b5;
@@ -47,7 +48,7 @@
                     depth: 4,
                     placeholder: '搜索命令、参数或示例',
                     noData: '没有匹配的文档',
-                    namespace: 'powershell2401-docs',
+                    namespace: window.pw2401SearchNamespace ?? 'powershell2401-docs',
                     resultSource: 'page',
                 },
             };

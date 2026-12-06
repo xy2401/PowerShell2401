@@ -112,6 +112,42 @@ try {
         Assert-Regression ($LASTEXITCODE -eq 0) ("Shell profile regressions failed: " + ($output -join [Environment]::NewLine))
     }
 
+    Invoke-RegressionCase 'runtime-command-documentation' {
+        $sourcePath = Join-Path $projectRoot 'functions/dir-copy.ps1'
+        $fixtureRoot = Join-Path $runRoot 'runtime-command-documentation'
+        $exportRoot = Join-Path $fixtureRoot 'docs'
+        $runtimeDocumentation = Get-PwDocumentationPages -ProjectRoot $projectRoot
+        $exportedDocumentation = New-PwDocumentation -ProjectRoot $projectRoot -OutputPath $exportRoot
+        $exportedFiles = @(Get-ChildItem -LiteralPath $exportRoot -Recurse -File -Filter '*.md')
+
+        Assert-Regression ($runtimeDocumentation.CommandCount -eq $exportedDocumentation.CommandCount) 'Runtime and static command counts differ.'
+        Assert-Regression ($runtimeDocumentation.Pages.Count -eq $runtimeDocumentation.CommandCount + 2) 'Runtime documentation should include the command pages, index, and sidebar.'
+        Assert-Regression ($runtimeDocumentation.Pages.Count -eq $exportedFiles.Count) 'Runtime and static page counts differ.'
+        foreach ($file in $exportedFiles) {
+            $pagePath = [IO.Path]::GetRelativePath($exportRoot, $file.FullName).Replace('\', '/')
+            Assert-Regression ($runtimeDocumentation.Pages.Keys -ccontains $pagePath) "Runtime documentation is missing '$pagePath'."
+            Assert-Regression ($runtimeDocumentation.Pages[$pagePath] -ceq [IO.File]::ReadAllText($file.FullName)) "Runtime Markdown differs from the exported page '$pagePath'."
+        }
+
+        $fixtureFunctions = Join-Path $fixtureRoot 'functions'
+        [void][IO.Directory]::CreateDirectory($fixtureFunctions)
+        $fixtureMarkdown = Join-Path $exportRoot 'commands/dir-copy.md'
+        $publishedMarkdown = [IO.File]::ReadAllText($fixtureMarkdown)
+
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$null, [ref]$null)
+        $sourceHeader = [IO.File]::ReadAllText($sourcePath).Substring(0, $ast.ParamBlock.Extent.EndOffset)
+        $marker = 'pw2401-runtime-help-fixture'
+        $updatedHeader = $sourceHeader -replace '(?m)^(\.DESCRIPTION\r?\n)', ('$1    ' + $marker + "`n")
+        # Copy only help and parameters so the fixture cannot perform a real copy.
+        $fixtureSource = $updatedHeader + "`nthrow 'The renderer executed the command fixture.'`n"
+        [IO.File]::WriteAllText((Join-Path $fixtureFunctions 'dir-copy.ps1'), $fixtureSource)
+
+        $updatedDocumentation = Get-PwDocumentationPages -ProjectRoot $fixtureRoot
+        $updatedMarkdown = $updatedDocumentation.Pages['commands/dir-copy.md']
+        Assert-Regression ($updatedMarkdown.Contains($marker)) 'Runtime Markdown did not reflect the changed script help.'
+        Assert-Regression ([IO.File]::ReadAllText($fixtureMarkdown) -ceq $publishedMarkdown) 'Runtime rendering changed the static page.'
+    }
+
     foreach ($preference in @('Continue', 'Stop')) {
         Invoke-RegressionCase "copy-failure-$preference" {
             $ErrorActionPreference = $preference

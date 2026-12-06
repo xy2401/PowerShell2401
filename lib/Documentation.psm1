@@ -63,7 +63,8 @@ function Get-PwCommandCatalog {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$ProjectRoot,
-        [switch]$IncludeDebug
+        [switch]$IncludeDebug,
+        [ValidateNotNullOrEmpty()][string]$Name
     )
 
     $functionRoot = Join-Path $ProjectRoot "functions"
@@ -72,6 +73,9 @@ function Get-PwCommandCatalog {
         $files = @($files | Where-Object {
             $_.BaseName -notlike "debug-*" -and $_.BaseName -notlike "sys-debug-*"
         })
+    }
+    if ($PSBoundParameters.ContainsKey('Name')) {
+        $files = @($files | Where-Object BaseName -CEQ $Name)
     }
 
     foreach ($file in $files) {
@@ -258,12 +262,28 @@ function ConvertTo-PwCommandMarkdown {
     return ($lines -join "`n") + "`n"
 }
 
-function New-PwDocumentation {
+function Get-PwCommandMarkdown {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$ProjectRoot,
-        [string]$OutputPath = (Join-Path $ProjectRoot "docs")
+        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Name
     )
+
+    $catalog = @(Get-PwCommandCatalog -ProjectRoot $ProjectRoot -Name $Name)
+    if ($catalog.Count -ne 1) {
+        throw "未找到可生成文档的命令 '$Name'。"
+    }
+    $issues = @(Test-PwCommandHelp -Catalog $catalog)
+    if ($issues.Count -gt 0) {
+        throw "命令帮助校验失败：`n - $($issues -join "`n - ")"
+    }
+
+    ConvertTo-PwCommandMarkdown -Command $catalog[0]
+}
+
+function Get-PwDocumentationPages {
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][string]$ProjectRoot)
 
     $catalog = @(Get-PwCommandCatalog -ProjectRoot $ProjectRoot)
     $issues = @(Test-PwCommandHelp -Catalog $catalog)
@@ -271,23 +291,9 @@ function New-PwDocumentation {
         throw "命令帮助校验失败：`n - $($issues -join "`n - ")"
     }
 
-    $commandsPath = Join-Path $OutputPath "commands"
-    New-Item -ItemType Directory -Path $commandsPath -Force | Out-Null
-
-    $expectedFiles = @()
+    $pages = [ordered]@{}
     foreach ($command in $catalog) {
-        $documentPath = Join-Path $commandsPath "$($command.Name).md"
-        ConvertTo-PwCommandMarkdown -Command $command | Set-Content -LiteralPath $documentPath -Encoding utf8 -NoNewline
-        $expectedFiles += $documentPath
-    }
-
-    Get-ChildItem -LiteralPath $commandsPath -Filter "*.md" -File | ForEach-Object {
-        if ($_.FullName -notin $expectedFiles) {
-            $firstLine = Get-Content -LiteralPath $_.FullName -TotalCount 1
-            if ($firstLine -like "<!-- Generated from functions/*") {
-                Remove-Item -LiteralPath $_.FullName -Force
-            }
-        }
+        $pages["commands/$($command.Name).md"] = ConvertTo-PwCommandMarkdown -Command $command
     }
 
     $index = [System.Collections.Generic.List[string]]::new()
@@ -303,7 +309,7 @@ function New-PwDocumentation {
         $dependency = if ($command.Requires.Count -gt 0) { $command.Requires -join ", " } else { "仅文档" }
         $index.Add("| [$($command.Name)](commands/$($command.Name).md) | $(ConvertTo-PwMarkdownText $command.Synopsis) | $(ConvertTo-PwMarkdownText $dependency) |")
     }
-    ($index -join "`n") + "`n" | Set-Content -LiteralPath (Join-Path $OutputPath "README.md") -Encoding utf8 -NoNewline
+    $pages["README.md"] = ($index -join "`n") + "`n"
 
     $sidebar = [System.Collections.Generic.List[string]]::new()
     $sidebar.Add($index[0])
@@ -329,12 +335,50 @@ function New-PwDocumentation {
         }
         $unlisted = @($unlisted | Where-Object Name -NotMatch $category.Value)
     }
-    ($sidebar -join "`n") + "`n" | Set-Content -LiteralPath (Join-Path $OutputPath "_sidebar.md") -Encoding utf8 -NoNewline
+    $pages["_sidebar.md"] = ($sidebar -join "`n") + "`n"
 
     return [PSCustomObject]@{
-        OutputPath   = (Resolve-Path -LiteralPath $OutputPath).Path
         CommandCount = $catalog.Count
+        Pages        = $pages
     }
 }
 
-Export-ModuleMember -Function Get-PwCommandCatalog, Test-PwCommandHelp, New-PwDocumentation
+function New-PwDocumentation {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$ProjectRoot,
+        [string]$OutputPath = (Join-Path $ProjectRoot "docs")
+    )
+
+    $documentation = Get-PwDocumentationPages -ProjectRoot $ProjectRoot
+    $commandsPath = Join-Path $OutputPath "commands"
+    New-Item -ItemType Directory -Path $commandsPath -Force | Out-Null
+    $resolvedOutputPath = Resolve-Path -LiteralPath $OutputPath
+
+    $expectedFiles = @(foreach ($page in $documentation.Pages.GetEnumerator()) {
+        if ($page.Key -notlike "commands/*") { continue }
+        $documentPath = Join-Path $resolvedOutputPath.ProviderPath $page.Key
+        $page.Value | Set-Content -LiteralPath $documentPath -Encoding utf8 -NoNewline
+        $documentPath
+    })
+
+    Get-ChildItem -LiteralPath $commandsPath -Filter "*.md" -File | ForEach-Object {
+        if ($_.FullName -notin $expectedFiles) {
+            $firstLine = Get-Content -LiteralPath $_.FullName -TotalCount 1
+            if ($firstLine -like "<!-- Generated from functions/*") {
+                Remove-Item -LiteralPath $_.FullName -Force
+            }
+        }
+    }
+
+    foreach ($pageName in "README.md", "_sidebar.md") {
+        $documentation.Pages[$pageName] | Set-Content -LiteralPath (Join-Path $OutputPath $pageName) -Encoding utf8 -NoNewline
+    }
+
+    return [PSCustomObject]@{
+        OutputPath   = $resolvedOutputPath.Path
+        CommandCount = $documentation.CommandCount
+    }
+}
+
+Export-ModuleMember -Function Get-PwCommandCatalog, Test-PwCommandHelp, Get-PwCommandMarkdown, Get-PwDocumentationPages, New-PwDocumentation
