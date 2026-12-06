@@ -32,6 +32,34 @@
         <div id="app"></div>
         <noscript>请启用 JavaScript 浏览文档站，或直接打开<a href="./README.md">命令索引</a>。</noscript>
         <script>
+            const legacyStandalonePages = new Map([
+                ['chrome-profileps1', 'chrome-profile'],
+                ['antigravity-2401ps1', 'antigravity-2401'],
+                ['antigravity-ide-2401ps1', 'antigravity-ide-2401'],
+                ['codex-2401ps1', 'codex-2401'],
+                ['proxy-2401ps1', 'proxy-2401'],
+                ['mvn-profileps1', 'mvn-profile'],
+                ['ff_masonryps1', 'ff_masonry'],
+                ['chrome-实例启动器', 'chrome-profile'],
+                ['单预设应用启动器', 'antigravity-2401'],
+                ['当前终端的代理切换', 'proxy-2401'],
+                ['maven-和-jdk-版本组合', 'mvn-profile'],
+                ['图片瀑布流拼接', 'ff_masonry'],
+                ['应用启动器的通用选项', 'codex-2401'],
+            ]);
+
+            function redirectLegacyStandalonePage() {
+                const [route, query] = window.location.hash.slice(1).split('?');
+                if (route !== '/standalone') return;
+
+                const id = new URLSearchParams(query).get('id');
+                const page = legacyStandalonePages.get(id);
+                if (page) window.location.replace(`#/standalone/${page}`);
+            }
+
+            redirectLegacyStandalonePage();
+            window.addEventListener('hashchange', redirectLegacyStandalonePage);
+
             window.$docsify = {
                 name: 'PowerShell2401',
                 loadSidebar: true,
@@ -42,6 +70,7 @@
                 collapseSidebarGroups: true,
                 collapsibleSidebarGroups: true,
                 subMaxLevel: 2,
+                requestHeaders: window.pw2401SearchNamespace ? { 'Cache-Control': 'no-cache' } : {},
                 search: {
                     paths: 'auto',
                     insertAfter: '.app-name',

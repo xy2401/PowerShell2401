@@ -27,10 +27,20 @@ $documentation = Get-PwDocumentationPages -ProjectRoot (Get-Location).Path
 
 def source_revision():
     digest = hashlib.sha256()
-    for source in [RENDERER_SOURCE, *sorted(FUNCTIONS_ROOT.glob("*.ps1"))]:
+    sources = [
+        RENDERER_SOURCE,
+        DOCS_ROOT / "standalone.md",
+        *sorted(FUNCTIONS_ROOT.glob("*.ps1")),
+        *sorted((DOCS_ROOT / "standalone").glob("*.md")),
+    ]
+    for source in sources:
         digest.update(source.relative_to(PROJECT_ROOT).as_posix().encode("utf-8"))
         digest.update(b"\0")
         digest.update(hashlib.sha256(source.read_bytes()).digest())
+    # The sidebar links only pages with matching standalone scripts.
+    for script in sorted((PROJECT_ROOT / "standalone").glob("*.ps1")):
+        digest.update(script.name.encode("utf-8"))
+        digest.update(b"\0")
     return digest.hexdigest()
 
 
@@ -88,11 +98,12 @@ class DocsPreviewHandler(SimpleHTTPRequestHandler):
 
         if is_index:
             # Docsify's search cache is keyed separately from the HTTP cache.
-            settings = f'<script>window.pw2401SearchNamespace = "powershell2401-live-{revision[:16]}";</script>'
-            index = (DOCS_ROOT / "index.html").read_bytes().replace(
-                INDEX_MARKER, settings.encode("ascii"), 1
-            )
-            return self.send_content(index, "text/html")
+            index = (DOCS_ROOT / "index.html").read_bytes()
+            search_revision = hashlib.sha256(revision.encode("ascii"))
+            search_revision.update(index)
+            namespace = f"powershell2401-live-{search_revision.hexdigest()[:16]}"
+            settings = f'<script>window.pw2401SearchNamespace = "{namespace}";</script>'
+            return self.send_content(index.replace(INDEX_MARKER, settings.encode("ascii"), 1), "text/html")
 
         page_path = route.removeprefix("/")
         content = pages.get(page_path)

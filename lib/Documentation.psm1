@@ -317,6 +317,18 @@ function Get-PwDocumentationPages {
     $sidebar.Add("- [命令索引](/)")
     $sidebar.Add("- [独立脚本](/standalone)")
 
+    $standaloneRoot = Join-Path $ProjectRoot "standalone"
+    if (Test-Path -LiteralPath $standaloneRoot -PathType Container) {
+        $standaloneDocs = Join-Path $ProjectRoot "docs/standalone"
+        $scripts = Get-ChildItem -LiteralPath $standaloneRoot -Filter "*.ps1" -File | Sort-Object -Property Name
+        foreach ($scriptFile in $scripts) {
+            $pageName = "$($scriptFile.BaseName).md"
+            if (Test-Path -LiteralPath (Join-Path $standaloneDocs $pageName) -PathType Leaf) {
+                $sidebar.Add("  - [$($scriptFile.Name)](/standalone/$pageName)")
+            }
+        }
+    }
+
     $categories = [ordered]@{
         "目录与文件" = '^(dir-|hard-link$)'
         "FFmpeg"     = '^ff-'

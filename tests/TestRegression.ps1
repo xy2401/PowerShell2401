@@ -123,6 +123,9 @@ try {
         Assert-Regression ($runtimeDocumentation.CommandCount -eq $exportedDocumentation.CommandCount) 'Runtime and static command counts differ.'
         Assert-Regression ($runtimeDocumentation.Pages.Count -eq $runtimeDocumentation.CommandCount + 2) 'Runtime documentation should include the command pages, index, and sidebar.'
         Assert-Regression ($runtimeDocumentation.Pages.Count -eq $exportedFiles.Count) 'Runtime and static page counts differ.'
+        $sidebar = $runtimeDocumentation.Pages['_sidebar.md']
+        $chromeLink = '  - [chrome-profile.ps1](/standalone/chrome-profile.md)'
+        Assert-Regression (($sidebar -split "`n") -ccontains $chromeLink) 'The sidebar should link directly to the Chrome script page.'
         foreach ($file in $exportedFiles) {
             $pagePath = [IO.Path]::GetRelativePath($exportRoot, $file.FullName).Replace('\', '/')
             Assert-Regression ($runtimeDocumentation.Pages.Keys -ccontains $pagePath) "Runtime documentation is missing '$pagePath'."

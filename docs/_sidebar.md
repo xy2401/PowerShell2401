@@ -2,6 +2,13 @@
 
 - [命令索引](/)
 - [独立脚本](/standalone)
+  - [antigravity-2401.ps1](/standalone/antigravity-2401.md)
+  - [antigravity-ide-2401.ps1](/standalone/antigravity-ide-2401.md)
+  - [chrome-profile.ps1](/standalone/chrome-profile.md)
+  - [codex-2401.ps1](/standalone/codex-2401.md)
+  - [ff_masonry.ps1](/standalone/ff_masonry.md)
+  - [mvn-profile.ps1](/standalone/mvn-profile.md)
+  - [proxy-2401.ps1](/standalone/proxy-2401.md)
 - 目录与文件
   - [dir-copy](/commands/dir-copy.md)
   - [dir-group](/commands/dir-group.md)
