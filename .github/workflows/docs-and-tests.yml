@@ -56,17 +56,23 @@ jobs:
           }
           "Validated $($files.Count) PowerShell files." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Validate command help and generated Docsify sidebar
+      - name: Validate command help and generated Docsify menus
         run: |
           ./pw2401.ps1 docs
-          if ((git ls-files -- _sidebar.md) -cne '_sidebar.md') {
-            throw 'Run pw2401 docs and commit the generated _sidebar.md.'
-          }
-          git diff --exit-code HEAD -- _sidebar.md
+          $menus = @('_sidebar.md', 'functions/_sidebar.md', 'standalone/_sidebar.md')
+          git ls-files --error-unmatch -- $menus | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            throw 'The Docsify sidebar is out of date. Run pw2401 docs and commit _sidebar.md.'
+            throw 'Run pw2401 docs and commit the generated _sidebar.md files.'
           }
-          'The generated Docsify sidebar matches the repository.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          $changes = @(git status --porcelain=v1 --untracked-files=all -- $menus)
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not check the generated Docsify menus.'
+          }
+          if ($changes.Count -gt 0) {
+            $changes | Write-Host
+            throw 'The Docsify menus are out of date. Run pw2401 docs and commit the generated _sidebar.md files.'
+          }
+          'The generated Docsify menus match the repository.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
   powershell-tests:
     name: PowerShell examples

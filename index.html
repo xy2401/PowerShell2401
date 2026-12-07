@@ -29,9 +29,36 @@
     </head>
     <body class="loading sidebar-chevron-right sidebar-toggle-hamburger">
         <div id="app">正在加载文档…</div>
-        <noscript>请启用 JavaScript 浏览文档站，或直接查看 <code>functions/</code> 和 <code>standalone/</code> 下的脚本帮助。</noscript>
+        <noscript>请启用 JavaScript 浏览文档站，或打开<a href="./_sidebar.md">导航索引</a>。</noscript>
         <script src="./js/help-parser.js"></script>
-        <script src="./js/docs-site.js"></script>
+        <script>
+            window.$docsify = {
+                name: 'PowerShell2401',
+                homepage: '_sidebar.md',
+                loadSidebar: true,
+                alias: {
+                    '/commands(?:/|\\.md)?': '/functions/_sidebar.md',
+                    '/commands/_sidebar\\.md': '/functions/_sidebar.md',
+                    '/standalone(?:/|\\.md)?': '/standalone/_sidebar.md',
+                },
+                routes: { [Pw2401Help.route.source]: Pw2401Help.renderRoute },
+                plugins: [Pw2401Help.search],
+                auto2top: true,
+                collapseSidebarGroups: true,
+                collapsibleSidebarGroups: true,
+                subMaxLevel: 2,
+                search: {
+                    paths: 'auto',
+                    maxAge: 0,
+                    insertAfter: '.app-name',
+                    depth: 4,
+                    placeholder: '搜索命令、参数或示例',
+                    noData: '没有匹配的文档',
+                    namespace: 'powershell2401',
+                    resultSource: 'page',
+                },
+            };
+        </script>
         <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/docsify.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/plugins/search.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-powershell.min.js"></script>

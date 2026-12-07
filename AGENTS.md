@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources. Git ignores generated test output under `tests/output/`. The static documentation site starts at the root `index.html`. Its `js/` scripts render help for commands and standalone scripts in the browser.
+`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources. Git ignores generated test output under `tests/output/`. The static Docsify site starts at the root `index.html` and uses `js/help-parser.js` to render PowerShell comment help.
 
 ## Build, Test, and Development Commands
 
@@ -10,18 +10,18 @@ Run from the repository root using PowerShell 7; no compilation step is required
 
 ```powershell
 pwsh -NoProfile -File ./pw2401.ps1 help           # List commands and aliases
-pwsh -NoProfile -File ./pw2401.ps1 docs           # Generate the root Docsify sidebar
+pwsh -NoProfile -File ./pw2401.ps1 docs           # Generate Docsify menus
 pwsh -NoProfile -File ./pw2401.ps1 test           # Run PowerShell-only examples
 pwsh -NoProfile -File ./pw2401.ps1 test -External # Include external dependency tests
 ```
 
-Media tests require `ffmpeg` and `ffprobe` on PATH. Missing encoders, filters, or NVIDIA runtime support produce skips. Windows CI in `.github/workflows/docs-and-tests.yml` checks PowerShell syntax, command help, the generated Docsify sidebar, and both test modes.
+Media tests require `ffmpeg` and `ffprobe` on PATH. Missing encoders, filters, or NVIDIA runtime support produce skips. Windows CI in `.github/workflows/docs-and-tests.yml` checks PowerShell syntax, command help, the generated Docsify menus, and both test modes.
 
 ## Coding Style & Naming Conventions
 
 Use four-space indentation for PowerShell and preserve surrounding style. Follow `.gitattributes` LF line endings. Name commands with existing prefixes: `dir-*`, `ff-*`, `srt-*`, `img-*`, and `sys-*`; use Verb-Noun names for shared functions. Reuse `Write-LogMessage` and `$global:GlobalConfig.runtime` helpers. No formatter or PSScriptAnalyzer configuration is present.
 
-Maintain comment-based help in each script's `.ps1`. Run `pw2401 docs` when adding, removing, or renaming scripts and commit the generated root `_sidebar.md`.
+Maintain comment-based help in each script's `.ps1`. Refresh the site after editing help. Run `pw2401 docs` when adding, removing, or renaming scripts and commit the generated `_sidebar.md` files in the repository root, `functions/`, and `standalone/`.
 
 ## Testing Guidelines
 

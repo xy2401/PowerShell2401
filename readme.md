@@ -26,12 +26,12 @@ pw2401 <功能名称> [功能相关参数...]
 
 ### 3. 命令文档与示例测试
 
-从仓库根目录的 [index.html](index.html) 进入文档站。本地预览和静态发布都以仓库根目录为站点目录，通过 HTTP 打开。浏览器读取 `functions/*.ps1` 和 `standalone/*.ps1` 的注释帮助，在内存中生成 Markdown，再渲染文档。修改帮助后刷新页面即可查看。
+从仓库根目录的 [index.html](index.html) 进入文档站。本地预览和静态发布都以仓库根目录为站点目录，通过 HTTP 打开。Docsify 直接加载各目录的 `_sidebar.md` 菜单，由 `js/help-parser.js` 从 `functions/*.ps1` 和 `standalone/*.ps1` 中读取并渲染注释帮助。修改帮助后，刷新浏览器即可查看。
 
-Docsify 从根目录的 `_sidebar.md` 加载导航。新增、删除或重命名脚本后，运行 `pw2401 docs` 并提交生成的侧栏。
+`pw2401 docs` 在仓库根目录、`functions/` 和 `standalone/` 中生成 `_sidebar.md`。增删或重命名脚本后，重新运行该命令，并提交生成的菜单。
 
 ```powershell
-pw2401 docs           # 生成 Docsify 侧栏
+pw2401 docs           # 生成 Docsify 菜单
 pw2401 test           # 执行纯 PowerShell 示例
 pw2401 test -External # 同时执行 FFmpeg 等外部依赖示例
 ```
@@ -280,7 +280,7 @@ $env:NAME = 'debug'
 ### ⚙️ 后台服务与生态系统工具
 *   **`sys-install`**（别名 `install`）：核心环境变量注册模块（包含路径保护功能防清零）。
 *   **`sys-help`**（别名 `help`）：显示帮助及全部兼容别名。
-*   **`sys-docs`**（别名 `docs`）生成 Docsify 侧栏。
+*   **`sys-docs`**（别名 `docs`）生成 Docsify 菜单。
 *   **`SystemInfo`**：轻量级探测当前处理器、显卡型号与内存池资源，适配排障。
 *   **`sys-status`**（别名 `status`）：检查程序及依赖组件可用情况。
 

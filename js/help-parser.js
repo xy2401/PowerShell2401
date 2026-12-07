@@ -188,5 +188,52 @@
         return lines.join("\n") + "\n";
     }
 
-    globalThis.Pw2401Help = { parse, render };
+    const route = /^\/(commands|standalone)\/((?!_sidebar(?:\.md)?$)[\w-]+)(?:\.md)?$/;
+    const pages = new Map();
+
+    async function readPage(group, name) {
+        if (group === "commands" && /^(?:sys-)?debug-/i.test(name)) {
+            throw new Error("找不到脚本 " + name);
+        }
+        const folder = group === "commands" ? "functions" : "standalone";
+        const response = await fetch(new URL(folder + "/" + name + ".ps1", document.baseURI), { cache: "no-cache" });
+        if (!response.ok) throw new Error("无法读取脚本 " + name + " (HTTP " + response.status + ")");
+        const help = parse(name, await response.text());
+        return group === "commands"
+            ? render(help)
+            : render(help, { title: name + ".ps1", invocation: "./standalone/" + name + ".ps1" });
+    }
+
+    function getPage(path) {
+        const match = route.exec(path);
+        if (!match) return undefined;
+        const [, group, name] = match;
+        const key = group + "/" + name;
+        if (!pages.has(key)) pages.set(key, readPage(group, name));
+        return pages.get(key);
+    }
+
+    function renderRoute(path, _match, next) {
+        getPage(path).then(next, error => {
+            console.error(error);
+            next("# 无法加载脚本帮助\n\n请检查命令链接或刷新页面。");
+        });
+    }
+
+    function search(hook) {
+        hook.init(() => {
+            // Docsify 搜索使用页面文件 URL，虚拟帮助页使用同一份内存内容。
+            const getStaticFile = Docsify.get;
+            const root = new URL("./", document.baseURI);
+            Docsify.get = (file, ...options) => {
+                const url = new URL(file, root);
+                const page = url.href.startsWith(root.href)
+                    ? getPage(url.pathname.slice(root.pathname.length - 1))
+                    : undefined;
+                return page ?? getStaticFile(file, ...options);
+            };
+        });
+    }
+
+    globalThis.Pw2401Help = { parse, render, route, renderRoute, search };
 })();
