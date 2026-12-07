@@ -26,7 +26,7 @@ pw2401 <功能名称> [功能相关参数...]
 
 ### 3. 命令文档与示例测试
 
-文档站入口是仓库根目录的 `index.html`。本地预览和静态发布都以仓库根目录为站点目录，通过 HTTP 打开。浏览器读取 `functions/*.ps1` 和 `standalone/*.ps1` 的注释帮助，在内存中生成 Markdown，再渲染文档。修改帮助后刷新页面即可查看。
+从仓库根目录的 [index.html](index.html) 进入文档站。本地预览和静态发布都以仓库根目录为站点目录，通过 HTTP 打开。浏览器读取 `functions/*.ps1` 和 `standalone/*.ps1` 的注释帮助，在内存中生成 Markdown，再渲染文档。修改帮助后刷新页面即可查看。
 
 Docsify 从根目录的 `_sidebar.md` 加载导航。新增、删除或重命名脚本后，运行 `pw2401 docs` 并提交生成的侧栏。
 
@@ -36,9 +36,9 @@ pw2401 test           # 执行纯 PowerShell 示例
 pw2401 test -External # 同时执行 FFmpeg 等外部依赖示例
 ```
 
-测试数据和报告位于当前目录的 `target/pw2401-tests/`。所有已执行 case 无论通过还是失败都会保留，Skip 不创建空目录，原始 `tests/magika_basic` 素材不会被修改。
+测试运行数据和报告位于当前工作目录的 `tests/output/pw2401-tests/`。仓库根目录下的 `tests/output/` 由 Git 忽略。所有已执行 case 无论通过还是失败都会保留，Skip 不创建空目录，原始 `tests/magika_basic` 素材不会被修改。
 
-`pw2401 test` 同时运行 `tests/TestRegression.ps1` 中的回归测试，覆盖复制失败、文件占用、EXIF 方向 2–8、分类一致性和未知媒体时长，并自动运行 `tests/TestChromeLauncher.ps1` 验证 Chrome 实例启动器。Chrome 测试使用 `target/` 下的隔离目录和替代启动函数，不会打开浏览器或修改实际用户配置。文件安全测试分别验证默认 `Continue` 与严格 `Stop` 错误策略；结果保存在 `target/pw2401-tests/regressions/`。示例测试保持严格错误策略，PSD1 的 `Images` 与 `Media` 断言可检查实际宽高、EXIF 方向、媒体类型及最小时长。
+`pw2401 test` 同时运行 `tests/TestRegression.ps1` 中的回归测试，覆盖复制失败、文件占用、EXIF 方向 2–8、分类一致性和未知媒体时长，并自动运行 `tests/TestChromeLauncher.ps1` 验证 Chrome 实例启动器。Chrome 测试使用 `tests/output/` 下的隔离目录和替代启动函数，不会打开浏览器或修改实际用户配置。文件安全测试分别验证默认 `Continue` 与严格 `Stop` 错误策略；结果保存在 `tests/output/pw2401-tests/regressions/`。示例测试保持严格错误策略，PSD1 的 `Images` 与 `Media` 断言可检查实际宽高、EXIF 方向、媒体类型及最小时长。
 
 每个 case 的标准输出保存在 `stdout.txt`；PowerShell 序列化信息流使用原生的 `streams.clixml` 后缀，非 CLIXML 原始流保存为 `streams.txt`。这些流文件不等同于测试错误，测试结论以报告中的状态和断言为准。
 

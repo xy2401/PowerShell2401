@@ -545,7 +545,7 @@ function Invoke-PwExampleTests {
     if ($helpIssues.Count -gt 0) { throw "命令帮助校验失败：`n - $($helpIssues -join "`n - ")" }
     $definitions = @(Get-PwTestDefinitions -ProjectRoot $ProjectRoot -Catalog $catalog)
 
-    $targetRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) 'target\pw2401-tests'
+    $targetRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) 'tests\output\pw2401-tests'
     $runId = "$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')-$PID"
     $runRoot = Join-Path $targetRoot "runs\$runId"
     $casesRoot = Join-Path $runRoot 'cases'

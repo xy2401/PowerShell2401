@@ -37,7 +37,7 @@ jobs:
         run: |
           $parseErrors = @()
           $files = Get-ChildItem -Recurse -File -Include *.ps1, *.psm1, *.psd1 |
-            Where-Object { $_.FullName -notmatch '[\\/]target[\\/]' }
+            Where-Object { $_.FullName -notmatch '[\\/]tests[\\/]output[\\/]' }
           foreach ($file in $files) {
             $tokens = $null
             $errors = $null
@@ -81,7 +81,7 @@ jobs:
       - name: Publish test summary
         if: always()
         run: |
-          $report = Get-ChildItem target/pw2401-tests/runs -Recurse -Filter report.json -File -ErrorAction SilentlyContinue |
+          $report = Get-ChildItem tests/output/pw2401-tests/runs -Recurse -Filter report.json -File -ErrorAction SilentlyContinue |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1
           if ($null -ne $report) {
@@ -96,7 +96,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: powershell-tests-${{ github.run_id }}-${{ github.run_attempt }}
-          path: target/pw2401-tests/
+          path: tests/output/pw2401-tests/
           if-no-files-found: error
           retention-days: ${{ env.TEST_ARTIFACT_RETENTION_DAYS }}
 
@@ -152,7 +152,7 @@ jobs:
       - name: Publish external test summary
         if: always()
         run: |
-          $report = Get-ChildItem target/pw2401-tests/runs -Recurse -Filter report.json -File -ErrorAction SilentlyContinue |
+          $report = Get-ChildItem tests/output/pw2401-tests/runs -Recurse -Filter report.json -File -ErrorAction SilentlyContinue |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1
           if ($null -ne $report) {
@@ -173,6 +173,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: external-tests-${{ github.run_id }}-${{ github.run_attempt }}
-          path: target/pw2401-tests/
+          path: tests/output/pw2401-tests/
           if-no-files-found: error
           retention-days: ${{ env.TEST_ARTIFACT_RETENTION_DAYS }}

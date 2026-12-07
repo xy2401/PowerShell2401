@@ -5,7 +5,7 @@ param(
 )
 
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$runRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('target/pw2401-tests/regressions/' + [guid]::NewGuid().ToString('N'))
+$runRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('tests/output/pw2401-tests/regressions/' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($runRoot)
 $initialLocation = Get-Location
 $ErrorActionPreference = 'Continue'

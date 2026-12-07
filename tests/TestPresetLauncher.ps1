@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $pwshPath = Join-Path $PSHOME 'pwsh.exe'
-$runRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('target/pw2401-tests/preset-launcher/' + [guid]::NewGuid().ToString('N'))
+$runRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('tests/output/pw2401-tests/preset-launcher/' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($runRoot)
 $fixtureExecutable = Join-Path $runRoot 'launcher fixture.exe'
 [IO.File]::WriteAllText($fixtureExecutable, 'Inert launcher test fixture')

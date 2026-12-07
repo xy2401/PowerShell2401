@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$runRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('target/pw2401-tests/chrome/' + [guid]::NewGuid().ToString('N'))
+$runRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('tests/output/pw2401-tests/chrome/' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($runRoot)
 $results = [Collections.Generic.List[object]]::new()
 $script:testExecutable = (Get-Command pwsh -CommandType Application | Select-Object -First 1).Source

@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources. The static documentation site starts at the root `index.html`. Its `js/` scripts render help for commands and standalone scripts in the browser. `target/` is ignored output storage.
+`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources. Git ignores generated test output under `tests/output/`. The static documentation site starts at the root `index.html`. Its `js/` scripts render help for commands and standalone scripts in the browser.
 
 ## Build, Test, and Development Commands
 
@@ -27,9 +27,9 @@ Maintain comment-based help in each script's `.ps1`. Run `pw2401 docs` when addi
 
 The custom runner in `lib/Testing.psm1` executes `.EXAMPLE` commands linked through stable `# ExampleId:` markers to same-named `.psd1` files. Use lowercase, hyphenated case IDs such as `nested-extension-summary`. Keep PSD1 files declarative: define inputs and expected exit codes, output, and file assertions. Add cases for changed behavior; no numeric coverage threshold is configured.
 
-Never modify fixtures in place. Cases run in isolated directories under `target/pw2401-tests/`, retaining reports and process output.
+Never modify fixtures in place. Cases run in isolated directories under `tests/output/pw2401-tests/` relative to the working directory, retaining reports and process output.
 Safety and EXIF regressions also run from `tests/TestRegression.ps1`.
-Chrome launcher regressions in `tests/TestChromeLauncher.ps1` are invoked by the same regression entry point. Use isolated directories under `target/` and a replacement process-start function; never open a real browser or write to the user's actual launcher configuration in automated tests.
+Chrome launcher regressions in `tests/TestChromeLauncher.ps1` are invoked by the same regression entry point. Use isolated directories under `tests/output/` and a replacement process-start function; never open a real browser or write to the user's actual launcher configuration in automated tests.
 
 ## Commit & Pull Request Guidelines
 

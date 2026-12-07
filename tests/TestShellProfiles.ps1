@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$fixtureRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('target/pw2401-tests/shell-profiles/' + [guid]::NewGuid().ToString('N'))
+$fixtureRoot = Join-Path ([IO.Path]::GetFullPath($WorkDir)) ('tests/output/pw2401-tests/shell-profiles/' + [guid]::NewGuid().ToString('N'))
 $proxyScript = Join-Path $projectRoot 'standalone/proxy-2401.ps1'
 $mavenScript = Join-Path $projectRoot 'standalone/mvn-profile.ps1'
 $proxyVariables = @('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY')
