@@ -1,6 +1,6 @@
 # pw2401 使用文档
 
-命令用法与示例已经迁移到各 `functions/*.ps1` 文件开头的 PowerShell 注释帮助，并自动生成到：
+命令用法与示例维护在各 `functions/*.ps1` 文件开头的 PowerShell 注释帮助中。根目录的 `index.html` 是静态文档站入口，浏览器可直接解析这些脚本中的帮助内容。
 
 - [命令文档索引](docs/README.md)
 - `pw2401 help`：终端快速帮助

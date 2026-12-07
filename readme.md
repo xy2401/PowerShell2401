@@ -26,15 +26,9 @@ pw2401 <功能名称> [功能相关参数...]
 
 ### 3. 命令文档与示例测试
 
-从仓库根目录运行本地文档站，需要 Python 和 PowerShell 7：
+文档站入口是仓库根目录的 `index.html`。本地预览和静态发布都以仓库根目录为站点目录，通过 HTTP 打开。浏览器用 JavaScript 从 `functions/*.ps1` 的注释帮助渲染命令页，修改帮助后刷新页面即可查看。
 
-```powershell
-python tools/docs-preview.py
-```
-
-打开[本地文档站](http://127.0.0.1:4174/)。预览服务从 `functions/*.ps1` 生成命令索引、分类侧栏和全部命令页。修改注释帮助后刷新页面，全文搜索会更新索引。
-
-静态发布前运行 `pw2401 docs`，再把包含生成命令页的 `docs/` 作为站点产物。命令页生成到 `docs/commands/`，可以从源码重新导出。
+新增、删除或重命名命令后，运行 `pw2401 docs` 更新导航。该命令也会将命令页导出为 Markdown，保存到 `docs/commands/`。
 
 ```powershell
 pw2401 docs           # 重新生成命令文档
