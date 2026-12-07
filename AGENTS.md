@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`, which also contains the bundled font. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources; `docs/` contains generated command documentation. `target/` is ignored output storage.
+`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources; `docs/` contains generated command documentation. `target/` is ignored output storage.
 
 ## Build, Test, and Development Commands
 

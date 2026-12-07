@@ -275,6 +275,53 @@ try {
         Assert-Regression ((Get-FileType 'sample.ts') -eq 'custom') 'Cached classification did not follow new configuration.'
     }
 
+    Invoke-RegressionCase 'render-font-selection' {
+        $inputPath = Set-RegressionContext 'render-font-selection'
+        $customFont = Join-Path $inputPath 'custom font.ttf'
+        [IO.File]::WriteAllBytes($customFont, [byte[]]::new(0))
+
+        Assert-Regression ((Get-RenderFontFile -ConfiguredPath 'custom font.ttf' -ProjectRoot $inputPath) -eq $customFont) 'Project-relative font did not override system discovery.'
+        Assert-Regression ((Get-RenderFontFile -ConfiguredPath $customFont -ProjectRoot $projectRoot) -eq $customFont) 'Absolute font did not override system discovery.'
+
+        $systemFont = Get-RenderFontFile -ProjectRoot $inputPath
+        $fallback = Get-RenderFontFile -ConfiguredPath 'missing.ttf' -ProjectRoot $inputPath
+        Assert-Regression ($fallback -eq $systemFont) 'A missing configured font did not fall back to system discovery.'
+        if ($IsWindows) {
+            $windowsFonts = [Environment]::GetFolderPath('Fonts')
+            $cjkFont = Join-Path $windowsFonts 'msyh.ttc'
+            if ([IO.File]::Exists($cjkFont)) {
+                Assert-Regression ($systemFont -eq $cjkFont) 'Microsoft YaHei was not preferred for CJK labels.'
+            }
+            elseif ([IO.File]::Exists((Join-Path $windowsFonts 'segoeui.ttf'))) {
+                Assert-Regression ([IO.File]::Exists($systemFont)) 'System discovery did not find an available Windows font.'
+            }
+        }
+    }
+
+    Invoke-RegressionCase 'masonry-file-name-font' {
+        $inputPath = Set-RegressionContext 'masonry-file-name-font'
+        $customFont = Join-Path (Split-Path -Parent $inputPath) 'custom font.ttf'
+        [IO.File]::WriteAllBytes($customFont, [byte[]]::new(0))
+        [IO.File]::WriteAllBytes((Join-Path $inputPath '中文图片.png'), [byte[]]::new(0))
+        $global:GlobalConfig.fonts = $customFont
+        $global:GlobalConfig.runtime.IsDebug = $true
+
+        function Get-MediaInfo { @{ Type = 'image'; Width = 64; Height = 64 } }
+        function Get-ImageTrueDimensions { @{ Width = 64; Height = 64 } }
+        function ffprobe {}
+        function ffmpeg { $global:LASTEXITCODE = 0 }
+
+        $masonryScript = Join-Path $projectRoot 'functions/ff-masonry.ps1'
+        $filterPath = Join-Path "$inputPath.masonry" 'input.masonry.filter.txt'
+        & $masonryScript
+        Assert-Regression (-not ([IO.File]::ReadAllText($filterPath).Contains('drawtext='))) 'Unlabeled output should omit drawtext.'
+
+        & $masonryScript -ShowFileName
+        $escapedFont = $customFont.Replace('\', '/').Replace(':', '\:')
+        $filter = [IO.File]::ReadAllText($filterPath)
+        Assert-Regression ($filter.Contains("fontfile='${escapedFont}':") -and $filter.Contains('中文图片.png')) 'The filename filter did not use the selected font and preserve the Chinese label.'
+    }
+
     Invoke-RegressionCase 'media-unknown-duration' {
         # Missing durations and short clips must not be classified as still images.
         $module = Get-Module FFmpeg

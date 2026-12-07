@@ -1,5 +1,5 @@
 {
-  "fonts": "lib/NotoSansCJK-Light.ttc",
+  "fonts": null,
   "runtime": {
     "IsDebug": false,
     "LogFile": null,

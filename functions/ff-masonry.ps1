@@ -26,6 +26,8 @@
 
 .PARAMETER ShowFileName
     在图片上绘制源文件名。
+    默认探测系统字体，优先选择支持中文的字体。可通过 config.json 的 fonts 指定字体文件的绝对路径或相对于项目根目录的路径。
+    未探测到字体文件时，由 FFmpeg 选择字体。
 
 .PARAMETER FontSize
     文件名文字大小。
@@ -254,6 +256,23 @@ if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -or -not (Get-Comman
     return
 }
 
+$ResolvedFontFile = $null
+if ($ShowFileName) {
+    $FontFile = Get-RenderFontFile -ProjectRoot $runtime.ProjectRoot -ConfiguredPath $global:GlobalConfig.fonts
+    if ($FontFile) {
+        Write-LogMessage "使用文件名标签字体: $FontFile" -Level Info
+        if ($IsWindows) {
+            $FontFile = $FontFile.Replace('\', '/')
+        }
+        # 先转义 drawtext 选项值，再转义滤镜图引号。
+        $FontOption = $FontFile.Replace('\', '\\').Replace(':', '\:').Replace("'", "\'")
+        $ResolvedFontFile = $FontOption.Replace("'", "'\''")
+    }
+    else {
+        Write-LogMessage "未探测到字体文件，将由 FFmpeg 选择字体。" -Level Warning
+    }
+}
+
 $TargetFolders = Get-DirectoryDepth -Path $InputFolder -Depth $Depth
 
 foreach ($TargetFolderItem in $TargetFolders) {
@@ -347,27 +366,6 @@ foreach ($TargetFolderItem in $TargetFolders) {
 
     # 1.5 计算裁剪尺寸信息
     $CropInfo = Get-CropInfo -ValidFiles $ValidFiles -CropSize $CropSize
-
-    # --------- 【字体检测】 ---------
-    [string]$ResolvedFontFile = ""
-    if ($ShowFileName) {
-        if (-not [string]::IsNullOrWhiteSpace($global:GlobalConfig.fonts)) {
-            $GlobalFontPath = $global:GlobalConfig.fonts
-            if (-not [System.IO.Path]::IsPathRooted($GlobalFontPath)) {
-                $GlobalFontPath = Join-Path $runtime.ProjectRoot $GlobalFontPath
-            }
-            
-            if (Test-Path -LiteralPath $GlobalFontPath) {
-                $ResolvedFontFile = $GlobalFontPath -replace "\\", "/" -replace ":", "\:"
-                Write-LogMessage "使用配置文件指定的字体: $GlobalFontPath" -Level Info
-            } else {
-                Write-LogMessage "指定的字体文件未找到: $GlobalFontPath" -Level Warning
-            }
-        } else {
-            Write-LogMessage "config.json 中未配置 fonts，可能导致水印无法正常渲染。" -Level Warning
-        }
-    }
-    # --------------------------------
 
     # 2. 准备上下文对象并计算布局
     $LayoutContext = [PSCustomObject]@{
