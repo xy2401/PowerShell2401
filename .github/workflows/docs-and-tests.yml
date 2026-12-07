@@ -56,34 +56,17 @@ jobs:
           }
           "Validated $($files.Count) PowerShell files." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Validate command help and static site script inventory
+      - name: Validate command help and generated Docsify sidebar
         run: |
-          Import-Module ./lib/Documentation.psm1
-          $catalog = @(Get-PwCommandCatalog -ProjectRoot (Get-Location).Path)
-          $helpIssues = @(Test-PwCommandHelp -Catalog $catalog)
-          if ($helpIssues.Count -gt 0) {
-            throw ("命令帮助校验失败：`n - " + ($helpIssues -join "`n - "))
+          ./pw2401.ps1 docs
+          if ((git ls-files -- _sidebar.md) -cne '_sidebar.md') {
+            throw 'Run pw2401 docs and commit the generated _sidebar.md.'
           }
-          $source = Get-Content -LiteralPath js/script-catalog.js -Raw
-          if ($source -cnotmatch '\A\s*globalThis\.Pw2401Catalog\s*=\s*(?<json>\{[\s\S]*\})\s*;\s*\z') {
-            throw 'Expected a JSON object assigned to globalThis.Pw2401Catalog in js/script-catalog.js.'
+          git diff --exit-code HEAD -- _sidebar.md
+          if ($LASTEXITCODE -ne 0) {
+            throw 'The Docsify sidebar is out of date. Run pw2401 docs and commit _sidebar.md.'
           }
-          $inventory = $Matches.json | ConvertFrom-Json
-          $expected = @{
-            commands = @($catalog | Select-Object -ExpandProperty Name)
-            standalone = @(Get-ChildItem -LiteralPath standalone -Filter '*.ps1' -File | Select-Object -ExpandProperty BaseName)
-          }
-          foreach ($group in 'commands', 'standalone') {
-            if ($inventory.$group -isnot [array]) {
-              throw "Expected a $group array in js/script-catalog.js."
-            }
-            $differences = @(Compare-Object $expected[$group] $inventory.$group -CaseSensitive)
-            if ($differences.Count -gt 0) {
-              $differences | Format-Table -AutoSize | Out-String | Write-Host
-              throw "Update the $group script names in js/script-catalog.js to match the repository."
-            }
-          }
-          'Static site script inventory matches the repository.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          'The generated Docsify sidebar matches the repository.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
   powershell-tests:
     name: PowerShell examples

@@ -2,13 +2,11 @@
     const siteRoot = new URL('./', document.baseURI);
     const groups = {
         commands: {
-            names: Pw2401Catalog.commands,
             directory: 'functions',
             title: 'pw2401 命令文档',
             introduction: '通过 pw2401 运行下列命令。',
         },
         standalone: {
-            names: Pw2401Catalog.standalone,
             directory: 'standalone',
             title: '独立脚本',
             introduction: '在仓库根目录运行下列脚本，或使用脚本的绝对路径。',
@@ -19,11 +17,27 @@
     const scriptRoute = /^\/(commands|standalone)\/([\w-]+)(?:\.md)?$/;
     const scriptHelp = new Map();
     const indexPages = new Map();
+    let sidebarScripts;
+
+    function getSidebarScripts() {
+        const sidebarPath = new URL('_sidebar.md', siteRoot).pathname;
+        sidebarScripts ??= new Promise((resolve, reject) => {
+            // Use the same file and request cache as the Docsify sidebar.
+            Docsify.get(sidebarPath).then(resolve, () => reject(new Error('无法读取 _sidebar.md')));
+        }).then(markdown => {
+            const scripts = { commands: new Set(), standalone: new Set() };
+            for (const [, group, name] of markdown.matchAll(/\]\(\/(commands|standalone)\/([\w-]+)\.md\)/g)) {
+                scripts[group].add(name);
+            }
+            return scripts;
+        });
+        return sidebarScripts;
+    }
 
     async function readHelp(group, name) {
-        const { names, directory } = groups[group];
-        if (!names.includes(name)) throw new Error('找不到脚本 ' + name);
-        const relativePath = directory + '/' + name + '.ps1';
+        const scripts = await getSidebarScripts();
+        if (!scripts[group].has(name)) throw new Error('找不到脚本 ' + name);
+        const relativePath = groups[group].directory + '/' + name + '.ps1';
         const response = await fetch(new URL(relativePath, siteRoot), { cache: 'no-cache' });
         if (!response.ok) {
             throw new Error('无法读取 ' + relativePath + ' (HTTP ' + response.status + ')');
@@ -45,7 +59,9 @@
     }
 
     async function renderIndex(group) {
-        const { names, title, introduction } = groups[group];
+        const { title, introduction } = groups[group];
+        const scripts = await getSidebarScripts();
+        const names = [...scripts[group]].sort((left, right) => left.localeCompare(right, 'en'));
         const rows = await Promise.all(names.map(async name => {
             const link = scriptLink(group, name);
             try {
@@ -83,30 +99,6 @@
         return getHelp(group, name).then(help => group === 'standalone'
             ? Pw2401Help.render(help, { title: name + '.ps1', invocation: './standalone/' + name + '.ps1' })
             : Pw2401Help.render(help));
-    }
-
-    function renderSidebar() {
-        const categories = [
-            ['目录与文件', /^(dir-|hard-link$)/],
-            ['FFmpeg', /^ff-/],
-            ['字幕', /^srt-/],
-            ['图像', /^img-/],
-            ['系统与测试', /^(sys-|SystemInfo$|test$)/],
-            ['其他命令', /./],
-        ];
-        const lines = ['- [命令索引](/)', '- [独立脚本](/standalone)'];
-        for (const name of groups.standalone.names) {
-            lines.push('  - ' + scriptLink('standalone', name));
-        }
-        let pending = groups.commands.names;
-        for (const [label, pattern] of categories) {
-            const names = pending.filter(name => pattern.test(name));
-            if (!names.length) continue;
-            lines.push('- ' + label);
-            for (const name of names) lines.push('  - ' + scriptLink('commands', name));
-            pending = pending.filter(name => !names.includes(name));
-        }
-        return lines.join('\n');
     }
 
     function renderRoute(path, _matched, next) {
@@ -167,8 +159,7 @@
         basePath: siteRoot.pathname,
         loadSidebar: true,
         alias: {
-            // The fragment satisfies Docsify's extension check and stays out of the Markdown.
-            '/(?:.*/)?_sidebar\\.md': 'data:text/markdown;charset=utf-8,' + encodeURIComponent(renderSidebar()) + '#sidebar.md',
+            '/.*/_sidebar\\.md': '/_sidebar.md',
         },
         auto2top: true,
         collapseSidebarGroups: true,

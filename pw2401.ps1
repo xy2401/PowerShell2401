@@ -34,6 +34,7 @@ $ProjectFunctions = Join-Path $PSScriptRoot "functions"
 $global:Pw2401CommandAliases = @{
     "help"                 = "sys-help"
     "install"              = "sys-install"
+    "docs"                 = "sys-docs"
     "status"               = "sys-status"
     "debug-media-types"    = "sys-debug-media-types"
     "debug-log"            = "sys-debug-log"
