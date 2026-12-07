@@ -4,10 +4,9 @@
 
 - [文档站入口](index.html)
 - `pw2401 help`：终端快速帮助
-- `pw2401 docs`：导出 Markdown 命令文档到 `target/docs/`
 - `pw2401 test`：执行纯 PowerShell 示例测试
 - `pw2401 test -External`：同时执行外部依赖示例测试
 
-系统和调试脚本统一使用 `sys-` 文件名前缀。入口保留原短命令作为别名，例如 `help -> sys-help`、`install -> sys-install`、`docs -> sys-docs`。
+系统和调试脚本统一使用 `sys-` 文件名前缀。入口保留原短命令作为别名，例如 `help -> sys-help` 和 `install -> sys-install`。
 
 可执行示例通过注释中的 `# ExampleId:` 与同目录、同名的 `functions/*.psd1` 测试定义绑定。PSD1 只声明输入和预期结果，实际执行命令始终来自 `.EXAMPLE`。

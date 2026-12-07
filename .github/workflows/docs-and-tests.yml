@@ -56,19 +56,21 @@ jobs:
           }
           "Validated $($files.Count) PowerShell files." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Validate command help and Markdown export
-        run: ./pw2401.ps1 docs
-
-      - name: Verify static site script inventory
+      - name: Validate command help and static site script inventory
         run: |
           Import-Module ./lib/Documentation.psm1
+          $catalog = @(Get-PwCommandCatalog -ProjectRoot (Get-Location).Path)
+          $helpIssues = @(Test-PwCommandHelp -Catalog $catalog)
+          if ($helpIssues.Count -gt 0) {
+            throw ("命令帮助校验失败：`n - " + ($helpIssues -join "`n - "))
+          }
           $source = Get-Content -LiteralPath js/script-catalog.js -Raw
           if ($source -cnotmatch '\A\s*globalThis\.Pw2401Catalog\s*=\s*(?<json>\{[\s\S]*\})\s*;\s*\z') {
             throw 'Expected a JSON object assigned to globalThis.Pw2401Catalog in js/script-catalog.js.'
           }
           $inventory = $Matches.json | ConvertFrom-Json
           $expected = @{
-            commands = @(Get-PwCommandCatalog -ProjectRoot (Get-Location).Path | Select-Object -ExpandProperty Name)
+            commands = @($catalog | Select-Object -ExpandProperty Name)
             standalone = @(Get-ChildItem -LiteralPath standalone -Filter '*.ps1' -File | Select-Object -ExpandProperty BaseName)
           }
           foreach ($group in 'commands', 'standalone') {

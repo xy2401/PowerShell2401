@@ -10,7 +10,6 @@ Run from the repository root using PowerShell 7; no compilation step is required
 
 ```powershell
 pwsh -NoProfile -File ./pw2401.ps1 help           # List commands and aliases
-pwsh -NoProfile -File ./pw2401.ps1 docs           # Validate help and generate docs
 pwsh -NoProfile -File ./pw2401.ps1 test           # Run PowerShell-only examples
 pwsh -NoProfile -File ./pw2401.ps1 test -External # Include external dependency tests
 ```
@@ -21,7 +20,7 @@ Media tests require `ffmpeg` and `ffprobe` on PATH. Missing encoders, filters, o
 
 Use four-space indentation for PowerShell and preserve surrounding style. Follow `.gitattributes` LF line endings. Name commands with existing prefixes: `dir-*`, `ff-*`, `srt-*`, `img-*`, and `sys-*`; use Verb-Noun names for shared functions. Reuse `Write-LogMessage` and `$global:GlobalConfig.runtime` helpers. No formatter or PSScriptAnalyzer configuration is present.
 
-Maintain comment-based help in each script's `.ps1`. Update `js/script-catalog.js` when adding, removing, or renaming a documented script. The optional Markdown export goes to `target/docs/`.
+Maintain comment-based help in each script's `.ps1`. Update `js/script-catalog.js` when adding, removing, or renaming a documented script.
 
 ## Testing Guidelines
 

@@ -28,10 +28,9 @@ pw2401 <功能名称> [功能相关参数...]
 
 文档站入口是仓库根目录的 `index.html`。本地预览和静态发布都以仓库根目录为站点目录，通过 HTTP 打开。浏览器读取 `functions/*.ps1` 和 `standalone/*.ps1` 的注释帮助，在内存中生成 Markdown，再渲染文档。修改帮助后刷新页面即可查看。
 
-新增、删除或重命名脚本时，同步更新 [脚本清单](js/script-catalog.js)。如需单独使用 Markdown 版命令文档，可运行 `pw2401 docs`，导出到 `target/docs/`。
+新增、删除或重命名脚本时，同步更新 [脚本清单](js/script-catalog.js)。
 
 ```powershell
-pw2401 docs           # 校验帮助并导出命令文档
 pw2401 test           # 执行纯 PowerShell 示例
 pw2401 test -External # 同时执行 FFmpeg 等外部依赖示例
 ```
@@ -280,7 +279,6 @@ $env:NAME = 'debug'
 ### ⚙️ 后台服务与生态系统工具
 *   **`sys-install`**（别名 `install`）：核心环境变量注册模块（包含路径保护功能防清零）。
 *   **`sys-help`**（别名 `help`）：显示帮助及全部兼容别名。
-*   **`sys-docs`**（别名 `docs`）：重新生成注释帮助文档。
 *   **`SystemInfo`**：轻量级探测当前处理器、显卡型号与内存池资源，适配排障。
 *   **`sys-status`**（别名 `status`）：检查程序及依赖组件可用情况。
 

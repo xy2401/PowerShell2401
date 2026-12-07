@@ -19,7 +19,6 @@ globalThis.Pw2401Catalog = {
         "srt-join",
         "srt-join-ass",
         "srt-split",
-        "sys-docs",
         "sys-help",
         "sys-install",
         "sys-status",

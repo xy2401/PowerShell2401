@@ -112,45 +112,37 @@ try {
         Assert-Regression ($LASTEXITCODE -eq 0) ("Shell profile regressions failed: " + ($output -join [Environment]::NewLine))
     }
 
-    Invoke-RegressionCase 'runtime-command-documentation' {
-        $sourcePath = Join-Path $projectRoot 'functions/dir-copy.ps1'
-        $fixtureRoot = Join-Path $runRoot 'runtime-command-documentation'
-        $exportRoot = Join-Path $fixtureRoot 'markdown'
-        $runtimeDocumentation = Get-PwDocumentationPages -ProjectRoot $projectRoot
-        $exportedDocumentation = New-PwDocumentation -ProjectRoot $projectRoot -OutputPath $exportRoot
-        $exportedFiles = @(Get-ChildItem -LiteralPath $exportRoot -Recurse -File -Filter '*.md')
-
-        Assert-Regression ($runtimeDocumentation.CommandCount -eq $exportedDocumentation.CommandCount) 'Runtime and static command counts differ.'
-        Assert-Regression ($runtimeDocumentation.Pages.Count -eq $runtimeDocumentation.CommandCount + 2) 'Runtime documentation should include the command pages, index, and sidebar.'
-        Assert-Regression ($runtimeDocumentation.Pages.Count -eq $exportedFiles.Count) 'Runtime and static page counts differ.'
-        $sidebar = $runtimeDocumentation.Pages['_sidebar.md']
-        $commandLink = '  - [dir-copy](/commands/dir-copy.md)'
-        Assert-Regression (($sidebar -split "`n") -ccontains $commandLink) 'The exported sidebar should link directly to the command page.'
-        foreach ($file in $exportedFiles) {
-            $pagePath = [IO.Path]::GetRelativePath($exportRoot, $file.FullName).Replace('\', '/')
-            Assert-Regression ($runtimeDocumentation.Pages.Keys -ccontains $pagePath) "Runtime documentation is missing '$pagePath'."
-            Assert-Regression ($runtimeDocumentation.Pages[$pagePath] -ceq [IO.File]::ReadAllText($file.FullName)) "Runtime Markdown differs from the exported page '$pagePath'."
-        }
-
+    Invoke-RegressionCase 'command-help-catalog' {
+        $fixtureRoot = Join-Path $runRoot 'command-help-catalog'
         $fixtureFunctions = Join-Path $fixtureRoot 'functions'
         [void][IO.Directory]::CreateDirectory($fixtureFunctions)
-        $fixtureMarkdown = Join-Path $exportRoot 'commands/dir-copy.md'
-        $publishedMarkdown = [IO.File]::ReadAllText($fixtureMarkdown)
+        $fixturePath = Join-Path $fixtureFunctions 'catalog-fixture.ps1'
+        $fixtureSource = @'
+<#
+.SYNOPSIS
+    Tests command discovery.
+.DESCRIPTION
+    Initial command description.
+.EXAMPLE
+    # ExampleId: catalog-example
+    pw2401 catalog-fixture
+.NOTES
+    Requires: PowerShell
+#>
+param()
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'executed'), 'executed')
+'@
+        [IO.File]::WriteAllText($fixturePath, $fixtureSource)
+        $initialCatalog = @(Get-PwCommandCatalog -ProjectRoot $fixtureRoot)
+        Assert-Regression ($initialCatalog.Count -eq 1) 'Expected one command fixture in the catalog.'
+        Assert-Regression ($initialCatalog[0].Description -ceq 'Initial command description.') 'The catalog should read the script help.'
 
-        $ast = [System.Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$null, [ref]$null)
-        $sourceHeader = [IO.File]::ReadAllText($sourcePath).Substring(0, $ast.ParamBlock.Extent.EndOffset)
-        $marker = 'pw2401-runtime-help-fixture'
-        $updatedHeader = $sourceHeader -replace '(?m)^(\.DESCRIPTION\r?\n)', ('$1    ' + $marker + "`n")
-        # Copy only help and parameters so the fixture cannot perform a real copy.
-        $fixtureSource = $updatedHeader + "`nthrow 'The renderer executed the command fixture.'`n"
-        [IO.File]::WriteAllText((Join-Path $fixtureFunctions 'dir-copy.ps1'), $fixtureSource)
-
-        $updatedExport = New-PwDocumentation -ProjectRoot $fixtureRoot
-        $defaultExportRoot = Join-Path $fixtureRoot 'target/docs'
-        Assert-Regression ($updatedExport.OutputPath -ceq $defaultExportRoot) 'The default export path should be target/docs.'
-        $updatedMarkdown = [IO.File]::ReadAllText((Join-Path $defaultExportRoot 'commands/dir-copy.md'))
-        Assert-Regression ($updatedMarkdown.Contains($marker)) 'Exported Markdown did not reflect the changed script help.'
-        Assert-Regression ([IO.File]::ReadAllText($fixtureMarkdown) -ceq $publishedMarkdown) 'Exporting changed an earlier export in another directory.'
+        [IO.File]::WriteAllText($fixturePath, $fixtureSource.Replace('Initial command description.', 'Updated command description.'))
+        $updatedCatalog = @(Get-PwCommandCatalog -ProjectRoot $fixtureRoot)
+        Assert-Regression ($updatedCatalog[0].Description -ceq 'Updated command description.') 'The catalog should read updated help.'
+        Assert-Regression ($updatedCatalog[0].Examples[0].Id -ceq 'catalog-example') 'The catalog should preserve the example ID for the test runner.'
+        Assert-Regression (@(Test-PwCommandHelp -Catalog $updatedCatalog).Count -eq 0) 'The updated fixture help should pass validation.'
+        Assert-Regression (-not (Test-Path -LiteralPath (Join-Path $fixtureFunctions 'executed'))) 'Reading command help executed the fixture.'
     }
 
     foreach ($preference in @('Continue', 'Stop')) {
