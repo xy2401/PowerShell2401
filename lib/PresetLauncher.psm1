@@ -1,4 +1,4 @@
-Import-Module (Join-Path $PSScriptRoot 'LaunchArguments.psm1') -ErrorAction Stop
+﻿Import-Module (Join-Path $PSScriptRoot 'LaunchArguments.psm1') -ErrorAction Stop
 
 function Read-PwPresetLaunchOptions {
     param([string[]]$Tokens)
@@ -189,4 +189,40 @@ function Invoke-PwPresetLauncher {
     Write-Output "已发送启动请求：$($executable.Name)"
 }
 
-Export-ModuleMember -Function Invoke-PwPresetLauncher
+function Resolve-PwStoreAppExecutable {
+    param(
+        [AllowEmptyCollection()][object[]]$Packages = @(),
+        [string]$PreferredPackageName = 'OpenAI.Codex',
+        [string[]]$PreferredExecutableNames = @('Codex.exe')
+    )
+
+    $orderedPackages = @(
+        $Packages | Where-Object { $null -ne $_ -and $_.Name -ieq $PreferredPackageName }
+        $Packages | Where-Object { $null -ne $_ -and $_.Name -ine $PreferredPackageName }
+    )
+    foreach ($package in $orderedPackages) {
+        if ([string]::IsNullOrWhiteSpace($package.InstallLocation)) { continue }
+        $manifestPath = Join-Path $package.InstallLocation 'AppxManifest.xml'
+        if (-not [IO.File]::Exists($manifestPath)) { continue }
+        [xml]$manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop
+        $fallbackCandidate = $null
+        foreach ($application in @($manifest.Package.Applications.Application)) {
+            if ($null -eq $application) { continue }
+            $relativePath = [string]$application.Executable
+            if ([string]::IsNullOrWhiteSpace($relativePath)) { continue }
+            $candidatePath = Join-Path $package.InstallLocation $relativePath
+            if (-not [IO.File]::Exists($candidatePath)) { continue }
+            if ($PreferredExecutableNames -contains [IO.Path]::GetFileName($relativePath)) {
+                return $candidatePath
+            }
+            $appListEntry = [string]$application.VisualElements.AppListEntry
+            if ($null -eq $fallbackCandidate -and ([string]$application.Id -ieq 'App' -or $appListEntry -ine 'none')) {
+                $fallbackCandidate = $candidatePath
+            }
+        }
+        if ($null -ne $fallbackCandidate) { return $fallbackCandidate }
+    }
+    return $null
+}
+
+Export-ModuleMember -Function Invoke-PwPresetLauncher, Resolve-PwStoreAppExecutable

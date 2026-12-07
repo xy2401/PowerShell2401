@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 # Preset launcher regressions use an inert executable path and a mocked process start.
 param(
     [string]$WorkDir = (Split-Path $PSScriptRoot -Parent)
@@ -138,6 +138,58 @@ try {
     }
     Assert-PresetTest ($started.Environment['PW2401_PRESET_TEST_INHERITED'] -ceq 'only-inherited') 'Child process did not inherit unrelated environment variables.'
     Assert-PresetTest (@(Get-ChildItem -LiteralPath $runRoot -Force).Count -eq 1) 'Launcher preview or mocked launch wrote files into the fixture directory.'
+
+    $storeFixtures = Join-Path $runRoot 'store-packages'
+    $runtimePkgRoot = Join-Path $storeFixtures 'runtime'
+    $codexRenamedRoot = Join-Path $storeFixtures 'codex-chatgpt'
+    $codexLegacyRoot = Join-Path $storeFixtures 'codex-legacy'
+    foreach ($dir in @($runtimePkgRoot, (Join-Path $codexRenamedRoot 'app/resources'), (Join-Path $codexLegacyRoot 'app'))) {
+        [void][IO.Directory]::CreateDirectory($dir)
+    }
+    [IO.File]::WriteAllText((Join-Path $runtimePkgRoot 'AppxManifest.xml'), '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"></Package>')
+    $renamedExe = Join-Path $codexRenamedRoot 'app/ChatGPT.exe'
+    $helperExe = Join-Path $codexRenamedRoot 'app/resources/codex-command-runner.exe'
+    [IO.File]::WriteAllText($renamedExe, 'Inert ChatGPT.exe fixture')
+    [IO.File]::WriteAllText($helperExe, 'Inert helper fixture')
+    [IO.File]::WriteAllText((Join-Path $codexRenamedRoot 'AppxManifest.xml'), @'
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10">
+  <Applications>
+    <Application Id="CodexCoreCommandRunner" Executable="app/resources/codex-command-runner.exe">
+      <uap:VisualElements DisplayName="Runner" AppListEntry="none" />
+    </Application>
+    <Application Id="App" Executable="app/ChatGPT.exe">
+      <uap:VisualElements DisplayName="ChatGPT" />
+    </Application>
+  </Applications>
+</Package>
+'@)
+    $legacyExe = Join-Path $codexLegacyRoot 'app/Codex.exe'
+    [IO.File]::WriteAllText($legacyExe, 'Inert Codex.exe fixture')
+    [IO.File]::WriteAllText((Join-Path $codexLegacyRoot 'AppxManifest.xml'), @'
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10">
+  <Applications>
+    <Application Id="App" Executable="app/Codex.exe">
+      <uap:VisualElements DisplayName="Codex" />
+    </Application>
+  </Applications>
+</Package>
+'@)
+
+    $resolvedRenamed = Resolve-PwStoreAppExecutable -Packages @(
+        [pscustomobject]@{ Name = 'OpenAI.CodexPrimaryRuntime.v1'; InstallLocation = $runtimePkgRoot }
+        [pscustomobject]@{ Name = 'OpenAI.Codex'; InstallLocation = $codexRenamedRoot }
+    )
+    Assert-PresetTest ([IO.Path]::GetFullPath($resolvedRenamed) -ceq [IO.Path]::GetFullPath($renamedExe)) "Expected renamed Store Codex executable '$renamedExe', got '$resolvedRenamed'."
+
+    $resolvedLegacy = Resolve-PwStoreAppExecutable -Packages @(
+        [pscustomobject]@{ Name = 'OpenAI.Codex'; InstallLocation = $codexLegacyRoot }
+    )
+    Assert-PresetTest ([IO.Path]::GetFullPath($resolvedLegacy) -ceq [IO.Path]::GetFullPath($legacyExe)) "Expected legacy Store Codex executable '$legacyExe', got '$resolvedLegacy'."
+
+    $resolvedMissing = Resolve-PwStoreAppExecutable -Packages @(
+        [pscustomobject]@{ Name = 'OpenAI.CodexPrimaryRuntime.v1'; InstallLocation = $runtimePkgRoot }
+    )
+    Assert-PresetTest ($null -eq $resolvedMissing) "Expected no executable for runtime-only package, got '$resolvedMissing'."
 }
 finally {
     Pop-Location

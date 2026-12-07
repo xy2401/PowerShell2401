@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 
 <#
 .SYNOPSIS
@@ -27,29 +27,19 @@
 param()
 
 try {
-    Import-Module (Join-Path $PSScriptRoot '../lib/PresetLauncher.psm1') -ErrorAction Stop
+    Import-Module (Join-Path $PSScriptRoot '../lib/PresetLauncher.psm1') -Force -ErrorAction Stop
     Invoke-PwPresetLauncher -ScriptPath $PSCommandPath -Invocation $MyInvocation -Tokens $args -ProxyType 'http' -ResolveExecutable {
         try {
-            $packages = Get-AppxPackage -Name '*OpenAI*' -ErrorAction Stop
+            $packages = @(Get-AppxPackage -Name 'OpenAI.Codex*' -ErrorAction Stop)
         }
         catch {
             throw "无法查询商店版 Codex。可用 -ExecutablePath 指定程序路径。$($_.Exception.Message)"
         }
 
-        foreach ($package in $packages) {
-            if ([string]::IsNullOrWhiteSpace($package.InstallLocation)) { continue }
-            $manifestPath = Join-Path $package.InstallLocation 'AppxManifest.xml'
-            if (-not [IO.File]::Exists($manifestPath)) { continue }
-            [xml]$manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop
-            foreach ($application in $manifest.Package.Applications.Application) {
-                $relativePath = [string]$application.Executable
-                if ([IO.Path]::GetFileName($relativePath) -ne 'Codex.exe') { continue }
-                $candidatePath = Join-Path $package.InstallLocation $relativePath
-                if ([IO.File]::Exists($candidatePath)) { return $candidatePath }
-            }
-        }
+        $executablePath = Resolve-PwStoreAppExecutable -Packages $packages -PreferredPackageName 'OpenAI.Codex' -PreferredExecutableNames @('Codex.exe')
+        if ($executablePath) { return $executablePath }
 
-        throw '找不到商店版 Codex 的 Codex.exe。可用 -ExecutablePath 指定程序路径。'
+        throw '找不到商店版 Codex 的主程序。可用 -ExecutablePath 指定程序路径。'
     }
 }
 catch {
