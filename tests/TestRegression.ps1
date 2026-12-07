@@ -115,7 +115,7 @@ try {
     Invoke-RegressionCase 'runtime-command-documentation' {
         $sourcePath = Join-Path $projectRoot 'functions/dir-copy.ps1'
         $fixtureRoot = Join-Path $runRoot 'runtime-command-documentation'
-        $exportRoot = Join-Path $fixtureRoot 'docs'
+        $exportRoot = Join-Path $fixtureRoot 'markdown'
         $runtimeDocumentation = Get-PwDocumentationPages -ProjectRoot $projectRoot
         $exportedDocumentation = New-PwDocumentation -ProjectRoot $projectRoot -OutputPath $exportRoot
         $exportedFiles = @(Get-ChildItem -LiteralPath $exportRoot -Recurse -File -Filter '*.md')
@@ -124,8 +124,8 @@ try {
         Assert-Regression ($runtimeDocumentation.Pages.Count -eq $runtimeDocumentation.CommandCount + 2) 'Runtime documentation should include the command pages, index, and sidebar.'
         Assert-Regression ($runtimeDocumentation.Pages.Count -eq $exportedFiles.Count) 'Runtime and static page counts differ.'
         $sidebar = $runtimeDocumentation.Pages['_sidebar.md']
-        $chromeLink = '  - [chrome-profile.ps1](/standalone/chrome-profile.md)'
-        Assert-Regression (($sidebar -split "`n") -ccontains $chromeLink) 'The sidebar should link directly to the Chrome script page.'
+        $commandLink = '  - [dir-copy](/commands/dir-copy.md)'
+        Assert-Regression (($sidebar -split "`n") -ccontains $commandLink) 'The exported sidebar should link directly to the command page.'
         foreach ($file in $exportedFiles) {
             $pagePath = [IO.Path]::GetRelativePath($exportRoot, $file.FullName).Replace('\', '/')
             Assert-Regression ($runtimeDocumentation.Pages.Keys -ccontains $pagePath) "Runtime documentation is missing '$pagePath'."
@@ -145,10 +145,12 @@ try {
         $fixtureSource = $updatedHeader + "`nthrow 'The renderer executed the command fixture.'`n"
         [IO.File]::WriteAllText((Join-Path $fixtureFunctions 'dir-copy.ps1'), $fixtureSource)
 
-        $updatedDocumentation = Get-PwDocumentationPages -ProjectRoot $fixtureRoot
-        $updatedMarkdown = $updatedDocumentation.Pages['commands/dir-copy.md']
-        Assert-Regression ($updatedMarkdown.Contains($marker)) 'Runtime Markdown did not reflect the changed script help.'
-        Assert-Regression ([IO.File]::ReadAllText($fixtureMarkdown) -ceq $publishedMarkdown) 'Runtime rendering changed the static page.'
+        $updatedExport = New-PwDocumentation -ProjectRoot $fixtureRoot
+        $defaultExportRoot = Join-Path $fixtureRoot 'target/docs'
+        Assert-Regression ($updatedExport.OutputPath -ceq $defaultExportRoot) 'The default export path should be target/docs.'
+        $updatedMarkdown = [IO.File]::ReadAllText((Join-Path $defaultExportRoot 'commands/dir-copy.md'))
+        Assert-Regression ($updatedMarkdown.Contains($marker)) 'Exported Markdown did not reflect the changed script help.'
+        Assert-Regression ([IO.File]::ReadAllText($fixtureMarkdown) -ceq $publishedMarkdown) 'Exporting changed an earlier export in another directory.'
     }
 
     foreach ($preference in @('Continue', 'Stop')) {

@@ -7,6 +7,7 @@
 .DESCRIPTION
     直接在需要代理的 PowerShell 终端运行脚本。无参数时切换开关，开启时使用 http://127.0.0.1:7897。
     指定 -Type、-HostIp 或 -Port 时开启代理并应用给出的设置。
+    此终端随后启动的程序会继承这些代理环境变量。
 
 .PARAMETER Type
     代理协议。支持 http、socks5 和 socks5h，默认 http。socks5h 由代理解析域名。
@@ -42,6 +43,9 @@
     .\proxy-2401.ps1 -Type http -Test
 
     应用默认 HTTP 代理并检查出口 IP。
+
+.NOTES
+    Requires: PowerShell 7
 #>
 
 [CmdletBinding()]

@@ -7,7 +7,11 @@
 .DESCRIPTION
     默认查找当前用户安装的 Microsoft Store 版 Codex。
     应用及 HTTP_PROXY、HTTPS_PROXY 使用本机 127.0.0.1:7897 上的 HTTP 代理。
-    子进程的 ALL_PROXY 使用同一地址的 SOCKS5 代理。启动参数可以按本次调用覆盖预设。
+    子进程的 ALL_PROXY 使用同一地址的 SOCKS5 代理。
+
+    -ProxyHost 和 -ProxyPort 同时覆盖应用参数和子进程代理，-ExecutablePath 指定程序路径。
+    -SetEnv NAME=value 覆盖子进程环境变量，可重复指定。-Help 显示完整的启动器选项。
+    正常启动时会按可执行文件的完整路径匹配并强制重启已运行的 Codex。-Try 预览环境变量和完整启动命令。
 
 .EXAMPLE
     .\codex-2401.ps1
@@ -23,6 +27,14 @@
     .\codex-2401.ps1 -ExecutablePath 'D:\Apps\Codex\Codex.exe'
 
     使用指定的 Codex 安装路径启动。
+
+.EXAMPLE
+    .\codex-2401.ps1 -SetEnv 'NO_PROXY=localhost,127.0.0.1' -Try
+
+    预览 Codex 子进程将本机地址设为代理例外时的环境变量和启动命令。
+
+.NOTES
+    Requires: Windows, PowerShell 7, Codex
 #>
 param()
 

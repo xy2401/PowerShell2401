@@ -157,8 +157,8 @@
         return text.replaceAll("|", "\\|").replaceAll("\n", "<br>");
     }
 
-    function render(help) {
-        const syntax = ["pw2401", help.name];
+    function render(help, { title = help.name, invocation = "pw2401 " + help.name } = {}) {
+        const syntax = [invocation];
         for (const parameter of help.parameters) {
             const argument = `-${parameter.name} <${parameter.type}>`;
             syntax.push(parameter.mandatory ? argument : `[${argument}]`);
@@ -166,7 +166,7 @@
 
         const fence = "```";
         const lines = [
-            `# ${help.name}`, "", help.synopsis, "",
+            `# ${title}`, "", help.synopsis, "",
             "## 用法", "", fence + "powershell", syntax.join(" "), fence, "",
             "## 说明", "", help.description
         ];

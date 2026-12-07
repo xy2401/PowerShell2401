@@ -3,7 +3,7 @@
     根据 functions 目录中的 PowerShell 注释帮助生成 Markdown 文档。
 
 .DESCRIPTION
-    校验所有正式命令的注释帮助，并在项目 docs 目录中生成命令索引和独立命令页面。
+    校验所有正式命令的注释帮助，并将命令索引和各命令页面导出到项目的 target/docs 目录。
     文档完全来源于脚本中的 .SYNOPSIS、.DESCRIPTION、.PARAMETER、.EXAMPLE 和 .NOTES。
 
 .EXAMPLE

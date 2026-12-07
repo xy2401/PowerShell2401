@@ -7,8 +7,18 @@
 .DESCRIPTION
     默认组合 jdk7 使用 D:\app\jdk-7u80-windows-x64 和 D:\app\apache-maven-3.5.4。
     具名组合从 Windows 用户主目录的 .pw2401/mvn.<名称>/launch.json 读取 javaHome 和 mavenHome。
-    命令行指定的安装目录以本次调用为准。没有 Maven 参数时显示 Maven 版本。
+    用 -Profile 选择组合，-JavaHome 和 -MavenHome 可覆盖本次使用的安装目录。
+    -Try 预览选定组合和完整命令。没有 Maven 参数时显示 Maven 版本。
     运行完成后恢复当前终端的 JAVA_HOME、M2_HOME、MAVEN_HOME 和 PATH。
+
+    例如，.pw2401/mvn.jdk17/launch.json 可以写成以下内容。请将目录改为实际安装位置。
+
+    ```json
+    {
+      "javaHome": "D:\\app\\jdk-17",
+      "mavenHome": "D:\\app\\apache-maven-3.9.9"
+    }
+    ```
 
 .EXAMPLE
     .\mvn-profile.ps1 clean install -DskipTests
@@ -24,6 +34,15 @@
     .\mvn-profile.ps1 -JavaHome 'D:\JDK 17' -MavenHome 'D:\Maven 3.9' -v
 
     用显式指定的 JDK 和 Maven 目录查看版本。
+
+.EXAMPLE
+    Set-Location 'D:\Projects\my-app'
+    & 'D:\Projects\PowerShell2401\standalone\mvn-profile.ps1' -Profile jdk17 clean verify
+
+    从项目所在目录使用指定版本组合构建。请将路径改为实际位置。
+
+.NOTES
+    Requires: Windows, PowerShell 7, JDK, Maven
 #>
 param()
 

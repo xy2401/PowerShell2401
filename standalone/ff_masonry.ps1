@@ -7,21 +7,67 @@
     该脚本扫描当前工作目录下的所有图片，根据图片原始比例计算缩放后的高度，
     并动态生成瀑布流布局。可以通过命令行参数自定义输出的列数、画布宽度、间隙大小、背景颜色等。
 
+    需要 ffmpeg 和 ffprobe 位于 PATH 中。若图片在其他目录，先进入图片所在目录，再通过脚本的绝对路径运行。
+    通过 pw2401 拼接图片时，可查阅 [`ff-masonry` 命令文档](/commands/ff-masonry.md)。
+
+.PARAMETER CanvasWidth
+    画布宽度，单位为像素。
+
+.PARAMETER ColumnCount
+    瀑布流列数。
+
+.PARAMETER Tolerance
+    选择图片列时使用的高度容差系数。
+
+.PARAMETER Gap
+    图片间距，单位为像素。
+
+.PARAMETER BackgroundColor
+    画布背景色，接受英文颜色名称或类似 0xFFFFFF 的十六进制值。
+
+.PARAMETER ShowFileName
+    设为 $true 时在图片上显示文件名。
+
+.PARAMETER FontSize
+    文件名标签的字体大小。
+
+.PARAMETER Sort
+    文件名排序方式。Smart 按自然数字顺序排列，Name 按字母顺序排列。
+
+.PARAMETER Depth
+    扫描子目录的最大层数。0 表示当前目录，1 也处理一级子目录。
+
+.PARAMETER CropSize
+    裁剪尺寸可用 1920x1080 之类的宽高表示。Auto 使用最常见的图片尺寸，空值保留原始比例。
+
 .EXAMPLE
     .\standalone\ff_masonry.ps1
+
     从项目根目录使用默认参数运行脚本，将当前目录下的图片拼成列数为 5、宽度 3000、白色背景的瀑布流。
 
 .EXAMPLE
     .\standalone\ff_masonry.ps1 -ColumnCount 3 -CanvasWidth 1920 -BackgroundColor "black" -Gap 10
+
     将图片拼成 3 列，总宽度 1920 像素，背景设为黑色，图片间距 10 像素。
 
 .EXAMPLE
     .\standalone\ff_masonry.ps1 -CropSize "Auto"
+
     开启统一裁剪模式，自动计算文件夹内图片尺寸的众数作为裁剪比例，让图片堆叠更加整齐。
 
 .EXAMPLE
     .\standalone\ff_masonry.ps1 -ShowFileName $false
+
     隐藏图片上方的文件名称条。
+
+.EXAMPLE
+    Set-Location 'D:\Photos'
+    & 'D:\Projects\PowerShell2401\standalone\ff_masonry.ps1' -ColumnCount 3 -CanvasWidth 1920 -Gap 10
+
+    从图片所在目录调用脚本。请将路径改为实际位置。
+
+.NOTES
+    Requires: ffmpeg, ffprobe
 #>
 
 [CmdletBinding()]

@@ -55,6 +55,11 @@
     打开独立的工作浏览器，把工作账号的登录状态和书签保存在 work 实例里。
 
 .EXAMPLE
+    .\chrome-profile.ps1 work -Try -ClearArgs --incognito
+
+    预览清空 work 实例保存的 Chrome 参数并改用无痕模式的启动命令。
+
+.EXAMPLE
     .\chrome-profile.ps1 test --incognito
 
     用 test 实例打开无痕窗口，检查网站在访客状态下的表现。
@@ -75,7 +80,8 @@
     查看保存了哪些实例，以及每个实例会使用的完整启动命令。
 
 .NOTES
-    Windows、PowerShell 7。可复制本文件独立使用，不依赖 pw2401.ps1 或 lib 模块。
+    Requires: Windows, PowerShell 7, Chrome
+    可将本脚本单独复制到其他目录使用。
     使用 .NET ArgumentList 保留参数边界；调试输出使用 PowerShell 引用规则，自定义环境变量设置列在启动命令之前。
 #>
 param()

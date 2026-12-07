@@ -56,18 +56,32 @@ jobs:
           }
           "Validated $($files.Count) PowerShell files." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Generate documentation
+      - name: Validate command help and Markdown export
         run: ./pw2401.ps1 docs
 
-      - name: Verify generated command index and sidebar are committed
+      - name: Verify static site script inventory
         run: |
-          $changes = @(git status --porcelain -- docs/README.md docs/_sidebar.md)
-          if ($changes.Count -gt 0) {
-            $changes | ForEach-Object { Write-Host $_ }
-            git diff -- docs/README.md docs/_sidebar.md
-            throw 'Generated command index or sidebar differs from the committed files. Run: pw2401 docs'
+          Import-Module ./lib/Documentation.psm1
+          $source = Get-Content -LiteralPath js/script-catalog.js -Raw
+          if ($source -cnotmatch '\A\s*globalThis\.Pw2401Catalog\s*=\s*(?<json>\{[\s\S]*\})\s*;\s*\z') {
+            throw 'Expected a JSON object assigned to globalThis.Pw2401Catalog in js/script-catalog.js.'
           }
-          'Generated command index and sidebar are up to date.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          $inventory = $Matches.json | ConvertFrom-Json
+          $expected = @{
+            commands = @(Get-PwCommandCatalog -ProjectRoot (Get-Location).Path | Select-Object -ExpandProperty Name)
+            standalone = @(Get-ChildItem -LiteralPath standalone -Filter '*.ps1' -File | Select-Object -ExpandProperty BaseName)
+          }
+          foreach ($group in 'commands', 'standalone') {
+            if ($inventory.$group -isnot [array]) {
+              throw "Expected a $group array in js/script-catalog.js."
+            }
+            $differences = @(Compare-Object $expected[$group] $inventory.$group -CaseSensitive)
+            if ($differences.Count -gt 0) {
+              $differences | Format-Table -AutoSize | Out-String | Write-Host
+              throw "Update the $group script names in js/script-catalog.js to match the repository."
+            }
+          }
+          'Static site script inventory matches the repository.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
   powershell-tests:
     name: PowerShell examples

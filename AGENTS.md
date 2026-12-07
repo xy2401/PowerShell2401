@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources. The static documentation site starts at the root `index.html` and renders command help from the scripts in the browser. `docs/` contains site content and Markdown exports. `target/` is ignored output storage.
+`pw2401.ps1` is the PowerShell 7 entry point: it loads `lib/*.psm1`, initializes configuration, resolves aliases, and dispatches to `functions/*.ps1`. Command implementations and matching declarative `.psd1` test definitions live together in `functions/`. Shared configuration, logging, file, media, documentation, and testing helpers belong in `lib/`. `standalone/` holds scripts with their own execution entry points, run directly with `pwsh -File`. `tests/` contains fixtures and sample resources. The static documentation site starts at the root `index.html`. Its `js/` scripts render help for commands and standalone scripts in the browser. `target/` is ignored output storage.
 
 ## Build, Test, and Development Commands
 
@@ -15,13 +15,13 @@ pwsh -NoProfile -File ./pw2401.ps1 test           # Run PowerShell-only examples
 pwsh -NoProfile -File ./pw2401.ps1 test -External # Include external dependency tests
 ```
 
-Media tests require `ffmpeg` and `ffprobe` on PATH. Missing encoders, filters, or NVIDIA runtime support produce skips. Windows CI in `.github/workflows/docs-and-tests.yml` checks PowerShell syntax, generated documentation consistency, and both test modes.
+Media tests require `ffmpeg` and `ffprobe` on PATH. Missing encoders, filters, or NVIDIA runtime support produce skips. Windows CI in `.github/workflows/docs-and-tests.yml` checks PowerShell syntax, command help, the site's script inventory, and both test modes.
 
 ## Coding Style & Naming Conventions
 
 Use four-space indentation for PowerShell and preserve surrounding style. Follow `.gitattributes` LF line endings. Name commands with existing prefixes: `dir-*`, `ff-*`, `srt-*`, `img-*`, and `sys-*`; use Verb-Noun names for shared functions. Reuse `Write-LogMessage` and `$global:GlobalConfig.runtime` helpers. No formatter or PSScriptAnalyzer configuration is present.
 
-Maintain comment-based help in each command's `.ps1`. Edit that source and regenerate documentation; do not hand-edit `docs/commands/*.md`.
+Maintain comment-based help in each script's `.ps1`. Update `js/script-catalog.js` when adding, removing, or renaming a documented script. The optional Markdown export goes to `target/docs/`.
 
 ## Testing Guidelines
 
@@ -33,7 +33,7 @@ Chrome launcher regressions in `tests/TestChromeLauncher.ps1` are invoked by the
 
 ## Commit & Pull Request Guidelines
 
-History mixes `feat: ...` messages with terse maintenance subjects. Prefer descriptive, imperative summaries such as `feat: add dir-info extension summary`. PRs should explain behavior changes, link relevant issues, report test results and skips, and include regenerated docs when help changes.
+History mixes `feat: ...` messages with terse maintenance subjects. Prefer descriptive, imperative summaries such as `feat: add dir-info extension summary`. PRs should explain behavior changes, link relevant issues, and report test results and skips.
 
 ## Configuration & File Safety
 
